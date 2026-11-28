@@ -123,6 +123,12 @@ def _write_atomically(path: str, data: bytes) -> None:
     os.replace(tmp, path)
 
 
+def _announcement(tracks: list[dict] | None, track_id: str) -> str:
+    """The notice on the video for a confirmed track: its name, or its id
+    when the list no longer has it."""
+    return f"Sottotitoli: {subtitles.track_name(tracks, track_id) or track_id}"
+
+
 def _unlink_quietly(path: str) -> None:
     try:
         os.unlink(path)
@@ -470,9 +476,10 @@ class PlayerCore:
         the screen and acts, and drops a pending delete confirmation."""
         if self.screen is None:
             return
+        # The track list closes, the choice unchanged (before the wake, which
+        # would draw it once more).
+        self._close_tracks()
         woke = self._wake_if_night()
-        # The track list closes, the choice unchanged; the command redraws.
-        self.screen.close_tracks()
         if self.screen.confirm_video_id is not None:
             self._cancel_confirm()
         if not woke:
@@ -701,10 +708,8 @@ class PlayerCore:
         return _DID_ACTION
 
     def _move_command(self, delta: int) -> ActionResult:
-        if self.screen.tracks_video_id is not None:
+        if self._close_tracks():
             # Left/Right close the track list without changing the choice.
-            self.screen.close_tracks()
-            self._send_screen()
             return _DID_ACTION
         if self._cancel_confirm():
             return _DID_ACTION
@@ -827,6 +832,16 @@ class PlayerCore:
 
     # Subtitle track list ------------------------------------------------
 
+    def _close_tracks(self) -> bool:
+        """Close the track list, if open, and redraw the screen at once: the
+        TV must never keep a list the model has closed. True if it was open."""
+        if self.screen is None or self.screen.tracks_video_id is None:
+            return False
+        self.screen.close_tracks()
+        if self._screen_shown():
+            self._send_screen()
+        return True
+
     def _open_tracks(self) -> ActionResult:
         """OK on Sottotitoli: open the track list of the highlighted video,
         empty and searching when its tracks are not known yet (or none were
@@ -866,12 +881,12 @@ class PlayerCore:
             self._send_screen()
             return _NO_ITEMS
         choice = screen.selected_track()
-        name = subtitles.track_name(screen.tracks, choice)
+        tracks = screen.tracks
         previous = item.subtitle_track
         item.subtitle_track = choice
-        screen.close_tracks()
+        screen.close_tracks()  # every path below redraws or hides the screen
         if choice is not None:
-            notice = f"Sottotitoli: {name or choice}"
+            notice = _announcement(tracks, choice)
         elif previous is not None:
             notice = SUBTITLES_OFF_NOTICE
         else:
@@ -1108,8 +1123,8 @@ class PlayerCore:
             return ActionResult(True, deleted_video_id=await self.delete_current())
         items = self.library.items
         if self._screen_shown():
+            self._close_tracks()
             woke = self._wake_if_night()
-            self.screen.close_tracks()
             if self._cancel_confirm():
                 return _DID_ACTION
             if not woke:
@@ -1446,8 +1461,7 @@ class PlayerCore:
         if self._subtitles_still_wanted(item, track_id):
             notice = None
             if (video_id, track_id) in self._subtitle_announce:
-                name = subtitles.track_name(item.subtitle_tracks, track_id)
-                notice = f"Sottotitoli: {name}" if name else None
+                notice = _announcement(item.subtitle_tracks, track_id)
             self._send_subtitles(item, notice=notice)
 
     async def watch_natural_end(self) -> None:

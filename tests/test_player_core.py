@@ -4034,3 +4034,46 @@ async def test_open_list_commands_do_not_suspend():
     assert _finishes_without_suspending(pc.toggle()).did_action  # confirm
     assert pc.state == "playing"
     await _subtitles_done(pc)
+
+
+async def _stopped_with_list(night=False):
+    pc, receiver, q, cc, library = await _stopped_on(
+        ["a", "b"], "a", fetch_subtitles=_quick_fetch(),
+    )
+    for item in library.items:
+        item.subtitle_tracks = list(TRACKS)
+    await _open_list(pc)
+    assert pc.screen.tracks_video_id == "a"
+    if night:
+        pc._enter_night()
+    drain(q)
+    return pc, receiver, q, cc, library
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("night", [False, True])
+async def test_stop_on_the_stopped_screen_closes_the_list_on_the_tv(night):
+    """Stop while stopped does nothing else: the closed list must still be
+    redrawn, also when Stop wakes the night phase."""
+    pc, receiver, q, cc, library = await _stopped_with_list(night)
+
+    r = await pc.stop()
+
+    assert r.reason == "already_stopped"
+    assert pc.screen.tracks_video_id is None
+    views = [m["view"] for m in screens(drain(q))]
+    assert views and all(v["tracks"] is None for v in views)
+    assert views[-1]["night"] is False
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("command", ["toggle_loop", "request_sync", "delete_request"])
+async def test_every_explicit_command_leaves_no_list_drawn(command):
+    pc, receiver, q, cc, library = await _stopped_with_list(night=True)
+
+    result = getattr(pc, command)()
+    if asyncio.iscoroutine(result):
+        await result
+
+    views = [m["view"] for m in screens(drain(q))]
+    assert views and all(v["tracks"] is None for v in views)
