@@ -31,6 +31,7 @@ NATIVE_NAMES = {
 UNCOVERED_SCRIPTS = frozenset({
     "ar", "fa", "ur", "zh", "ja", "ko", "my", "th", "hi", "bn", "ta", "te", "ml",
     "kn", "gu", "mr", "pa", "ne", "si", "km", "lo", "ka", "hy", "am",
+    "ps", "sd", "ug", "ckb", "dv", "ti", "or", "as", "bo", "yue", "sa",
 })
 
 MANUAL_PREFIX = "man:"
@@ -146,7 +147,7 @@ _SUBSTITUTIONS = {
     "\u2013": "-", "\u2014": "-", "\u2026": "...", "\xa0": " ",
     ">>": " ", "\u266a": "", "\u266b": "",
 }
-_TAG = re.compile(r"^\[.*\]$")
+_TAG = re.compile(r"^\[[^\[\]]*\]$")  # one tag alone, e.g. [Music]
 
 
 def _clean(text: str) -> str:
@@ -169,7 +170,10 @@ def _auto_cues(events: list, width: int) -> list[dict]:
             continue
         for seg in event.get("segs") or ():
             t = int(start) + int(seg.get("tOffsetMs", 0))
-            for word in _clean(seg.get("utf8", "")).split():
+            text = _clean(seg.get("utf8", ""))
+            if _TAG.match(text):
+                continue
+            for word in text.split():
                 if not _TAG.match(word):
                     words.extend((t, piece) for piece in _chunks(word, width))
     words.sort(key=lambda w: w[0])

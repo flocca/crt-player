@@ -138,6 +138,17 @@ def test_tags_markers_and_typography_are_cleaned():
     assert [c["lines"] for c in cues] == [['"Ciao" - disse... l\'amico mio']]
 
 
+def test_text_between_two_tags_is_kept():
+    cues = subtitles.cues_from_json3(_manual((0, 3000, "[Musica] Ciao a tutti [Risate]")), auto=False)
+    assert [c["lines"] for c in cues] == [["[Musica] Ciao a tutti [Risate]"]]
+
+
+def test_a_spaced_tag_in_an_automatic_seg_is_dropped():
+    raw = json.dumps({"events": [{"tStartMs": 0, "segs": [{"utf8": "[ Music ]"}]},
+                                 {"tStartMs": 500, "segs": [{"utf8": "ciao"}]}]}).encode()
+    assert [c["lines"] for c in subtitles.cues_from_json3(raw, auto=True)] == [["ciao"]]
+
+
 def test_html_entities_are_decoded():
     cues = subtitles.cues_from_json3(_manual((0, 2000, "Tom &amp; Jerry")), auto=False)
     assert cues[0]["lines"] == ["Tom & Jerry"]
