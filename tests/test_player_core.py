@@ -376,7 +376,8 @@ async def test_pause_opens_screen_on_loaded_video():
     assert view["state"] == "paused"
     assert [r["selected"] for r in view["rows"]] == [False, True, False]
     assert _selected_row(view)["symbol"] == "▶"
-    assert _labels(view) == ["Riprendi", "Elimina", "Stop", "Calibra", "Loop", "Sync", "Spegni"]
+    assert _labels(view) == [
+        "Riprendi", "Sottotitoli", "Elimina", "Stop", "Calibra", "Loop", "Sync", "Spegni"]
     assert view["background"] == "frame"
     assert view["help"] == "OK = Riprendi"
     assert result.did_action
@@ -419,7 +420,7 @@ async def test_left_right_move_commands_while_paused():
 
     assert r.did_action and pc.screen.command_index == 1
     msgs = drain(q)
-    assert screens(msgs)[-1]["view"]["help"] == "OK = Elimina"
+    assert screens(msgs)[-1]["view"]["help"] == "OK = Sottotitoli"
     assert not [m for m in msgs if m["type"] == "seek"]
 
     await pc.seek_relative(-15)
@@ -2571,7 +2572,7 @@ async def test_closed_page_seek_opens_screen_with_command_moved():
     await _launched(pc)
     msgs = drain(pages[0])
     assert not [m for m in msgs if m["type"] == "seek"]
-    assert screens(msgs)[-1]["view"]["help"] == "OK = Elimina"
+    assert screens(msgs)[-1]["view"]["help"] == "OK = Sottotitoli"
 
 
 @pytest.mark.asyncio
@@ -3546,3 +3547,490 @@ async def test_reconnect_during_calibration_from_pause_sends_subtitles_after_loa
     msgs = [m for m in drain(q2) if m["type"] in ("load", "subtitles")]
     assert [m["type"] for m in msgs] == ["load", "subtitles"]
     assert msgs[0]["autoplay"] is False
+
+
+
+# ---------------------------------------------------------------------
+# Subtitles: the track list on the screen (Sottotitoli)
+# ---------------------------------------------------------------------
+
+TRACKS = [{"id": "man:en-GB", "name": "English (UK)"}, {"id": "auto:en-orig", "name": "English (automatici)"},
+          {"id": "man:it", "name": "Italiano"}]
+
+
+def _quick_fetch(calls=None):
+    def fetch(url, track_id):
+        if calls is not None:
+            calls.append((url, track_id))
+        return _IT_TEXT
+    return fetch
+
+
+def _blocking_tracks(result=TRACKS):
+    """A fetch_tracks fake that blocks until `release` is set, then returns
+    `result` (or raises it)."""
+    started, release = threading.Event(), threading.Event()
+    calls = []
+
+    def fetch(url):
+        calls.append(url)
+        started.set()
+        release.wait(5)
+        if isinstance(result, BaseException):
+            raise result
+        return result
+
+    return fetch, calls, started, release
+
+
+async def _lookups_done(pc):
+    await asyncio.gather(*list(pc._track_lookups.values()), return_exceptions=True)
+
+
+def _last_view(msgs):
+    return screens(msgs)[-1]["view"]
+
+
+async def _open_list(pc):
+    await _select_command(pc, "subtitles")
+    return await pc.toggle()
+
+
+async def _paused_with_tracks(ids=("a", "b"), cursor="a", **kwargs):
+    kwargs.setdefault("fetch_subtitles", _quick_fetch())
+    pc, receiver, q, cc, library = await _paused_on(list(ids), cursor, 30.0, **kwargs)
+    for item in library.items:
+        item.subtitle_tracks = list(TRACKS)
+    return pc, receiver, q, cc, library
+
+
+def _cache_text(video_id, track_id):
+    with open(_sub_file(video_id, track_id), "wb") as f:
+        f.write(_IT_TEXT)
+
+
+@pytest.mark.asyncio
+async def test_ok_on_sottotitoli_opens_the_list_of_the_highlighted_video():
+    pc, receiver, q, cc, library = await _paused_with_tracks()
+
+    await _select_command(pc, "subtitles")
+    assert _last_view(drain(q))["help"] == "OK = Sottotitoli"
+    r = await pc.toggle()
+
+    assert r.did_action
+    tracks = _last_view(drain(q))["tracks"]
+    assert [row["text"] for row in tracks["rows"]] == [
+        "Nessuno", "English (UK)", "English (automatici)", "Italiano"]
+    assert tracks["rows"][1]["selected"] and tracks["title"] == "a"
+    assert pc.state == "paused" and pc.screen.tracks_video_id == "a"
+
+
+@pytest.mark.asyncio
+async def test_ok_on_sottotitoli_for_an_unready_row_flashes_not_ready():
+    library = _make_mixed_library([("a", True), ("b", False)])
+    library.items[1].status = "queued"
+    pc, receiver, q, cc = _make_player(library, clock=Clock())
+    await pc.play("a")
+    await pc.toggle()
+    await pc.next()  # highlight b
+
+    r = await _open_list(pc)
+
+    assert r.did_action is False and r.reason == "no_playable_item"
+    view = _last_view(drain(q))
+    assert view["flash"] == "Non ancora pronto" and view["tracks"] is None
+    assert pc.screen.tracks_video_id is None
+
+
+@pytest.mark.asyncio
+async def test_confirm_on_the_paused_video_resumes_with_cached_text_and_announces():
+    pc, receiver, q, cc, library = await _paused_with_tracks()
+    _cache_text("a", "man:en-GB")
+    await _open_list(pc)
+    drain(q)
+
+    r = await pc.toggle()
+
+    assert r.did_action
+    msgs = drain(q)
+    assert [m["type"] for m in msgs] == ["screen", "play", "subtitles"]
+    assert msgs[0]["view"] is None
+    assert msgs[2] == {
+        "type": "subtitles", "src": _A_URL, "url": "/receiver/cues/a?t=man:en-GB",
+        "notice": "Sottotitoli: English (UK)",
+    }
+    assert library.items[0].subtitle_track == "man:en-GB"
+    assert pc.state == "playing" and pc.screen is None
+
+
+@pytest.mark.asyncio
+async def test_confirm_starts_the_download_and_the_result_announces():
+    fetch, calls, started, release = _blocking_fetch()
+    pc, receiver, q, cc, library = await _paused_with_tracks(fetch_subtitles=fetch)
+    await _open_list(pc)
+    drain(q)
+
+    r = _finishes_without_suspending(pc.toggle())
+
+    assert r.did_action and pc.state == "playing"
+    assert subs(drain(q)) == [{"type": "subtitles", "src": _A_URL, "url": None, "notice": None}]
+    release.set()
+    await _subtitles_done(pc)
+    assert calls == [("u/a", "man:en-GB")]
+    assert subs(drain(q)) == [{
+        "type": "subtitles", "src": _A_URL, "url": "/receiver/cues/a?t=man:en-GB",
+        "notice": "Sottotitoli: English (UK)",
+    }]
+
+
+@pytest.mark.asyncio
+async def test_a_failed_download_after_a_confirm_says_unavailable_and_keeps_the_choice():
+    fetch, calls, started, release = _blocking_fetch(subtitles.SubtitleError("gone"))
+    pc, receiver, q, cc, library = await _paused_with_tracks(fetch_subtitles=fetch)
+    await _open_list(pc)
+    await pc.toggle()
+    drain(q)
+    release.set()
+    await _subtitles_done(pc)
+
+    assert subs(drain(q))[-1]["notice"] == "Sottotitoli non disponibili"
+    item = library.items[0]
+    assert item.subtitle_track == "man:en-GB" and item.status == "playing"
+
+
+@pytest.mark.asyncio
+async def test_two_confirms_in_a_row_start_one_download():
+    fetch, calls, started, release = _blocking_fetch()
+    pc, receiver, q, cc, library = await _paused_with_tracks(fetch_subtitles=fetch)
+    await _open_list(pc)
+    await pc.toggle()  # confirm: playing, download under way
+    await pc.toggle()  # pause again
+    await _open_list(pc)
+    await pc.toggle()  # the same track once more
+    drain(q)
+    release.set()
+    await _subtitles_done(pc)
+
+    assert calls == [("u/a", "man:en-GB")]
+    announced = [m for m in subs(drain(q)) if m["notice"]]
+    assert [m["notice"] for m in announced] == ["Sottotitoli: English (UK)"]
+
+
+@pytest.mark.asyncio
+async def test_confirm_nessuno_turns_them_off_and_says_so():
+    pc, receiver, q, cc, library = await _paused_with_tracks()
+    library.items[0].subtitle_track = "man:it"
+    await _open_list(pc)
+    assert pc.screen.selected_track() == "man:it"
+    await pc.next()  # wraps to Nessuno
+    assert pc.screen.selected_track() is None
+    drain(q)
+
+    await pc.toggle()
+
+    assert library.items[0].subtitle_track is None
+    assert subs(drain(q)) == [
+        {"type": "subtitles", "src": _A_URL, "url": None, "notice": "Sottotitoli disattivati"}]
+
+
+@pytest.mark.asyncio
+async def test_confirm_nessuno_when_already_off_says_nothing():
+    pc, receiver, q, cc, library = await _paused_with_tracks()
+    await _open_list(pc)
+    await pc.prev()  # from the first track to Nessuno
+    drain(q)
+
+    await pc.toggle()
+
+    assert library.items[0].subtitle_track is None
+    assert subs(drain(q)) == [{"type": "subtitles", "src": _A_URL, "url": None, "notice": None}]
+    assert pc.state == "playing"
+
+
+@pytest.mark.asyncio
+async def test_confirm_on_another_row_plays_that_video_with_its_subtitles():
+    pc, receiver, q, cc, library = await _paused_with_tracks()
+    _cache_text("b", "man:en-GB")
+    await pc.next()  # highlight b
+    await _open_list(pc)
+    assert pc.screen.tracks_video_id == "b"
+    drain(q)
+
+    r = await pc.toggle()
+
+    assert r.did_action
+    msgs = drain(q)
+    load = loads(msgs)[-1]
+    assert load["url"].endswith("/media/b.mp4")
+    b_subs = [m for m in subs(msgs) if m["src"].endswith("/media/b.mp4")]
+    assert [m["notice"] for m in b_subs if m["notice"]] == ["Sottotitoli: English (UK)"]
+    assert b_subs[-1]["url"] == "/receiver/cues/b?t=man:en-GB"
+    assert library.cursor_video_id == "b" and pc.state == "playing"
+    assert library.items[0].playback_position == 30.0 and library.items[0].subtitle_track is None
+    assert library.items[1].subtitle_track == "man:en-GB"
+
+
+@pytest.mark.asyncio
+async def test_confirm_on_a_row_no_longer_ready_keeps_the_choice_and_says_not_ready():
+    pc, receiver, q, cc, library = await _paused_with_tracks()
+    await pc.next()
+    await _open_list(pc)
+    os.unlink(os.path.join(config.TEMP_DIR, "b.mp4"))
+    drain(q)
+
+    r = await pc.toggle()
+
+    assert r.did_action is False and r.reason == "no_playable_item"
+    assert library.items[1].subtitle_track == "man:en-GB"
+    view = _last_view(drain(q))
+    assert view["flash"] == "Non ancora pronto" and view["tracks"] is None
+    assert pc.state == "paused" and library.cursor_video_id == "a"
+
+
+@pytest.mark.asyncio
+async def test_left_and_right_close_the_list_without_changing_the_choice():
+    pc, receiver, q, cc, library = await _paused_with_tracks()
+    library.items[0].subtitle_track = "man:it"
+    for seconds in (30, -15):
+        await _open_list(pc)
+        await pc.next()
+        drain(q)
+
+        r = await pc.seek_relative(seconds)
+
+        assert r.did_action
+        msgs = drain(q)
+        assert not [m for m in msgs if m["type"] == "seek"]
+        assert _last_view(msgs)["tracks"] is None
+        assert pc.screen.selected_command(library.items) == "subtitles"
+        assert library.items[0].subtitle_track == "man:it"
+        assert pc.state == "paused"
+
+
+@pytest.mark.asyncio
+async def test_up_and_down_move_inside_the_list_not_the_playlist():
+    pc, receiver, q, cc, library = await _paused_with_tracks()
+    await _open_list(pc)
+    drain(q)
+
+    r = await pc.next()
+
+    assert r.did_action
+    assert pc.screen.selected_video_id == "a"
+    rows = _last_view(drain(q))["tracks"]["rows"]
+    assert [row["selected"] for row in rows] == [False, False, True, False]
+    await pc.prev()
+    await pc.prev()
+    assert pc.screen.selected_track() is None and pc.screen.selected_video_id == "a"
+    assert not loads(drain(q))
+
+
+@pytest.mark.asyncio
+async def test_unknown_tracks_open_a_searching_list_and_fill_it():
+    fetch, calls, started, release = _blocking_tracks()
+    pc, receiver, q, cc, library = await _paused_on(
+        ["a", "b"], "a", 30.0, fetch_tracks=fetch, fetch_subtitles=_quick_fetch(),
+    )
+
+    r = await _open_list(pc)
+
+    assert r.did_action
+    tracks = _last_view(drain(q))["tracks"]
+    assert tracks["searching"] is True and tracks["rows"] == []
+    for key in (pc.toggle, pc.next, pc.prev):
+        r = await key()
+        assert r.did_action is False and r.reason == "no_playable_item"
+    assert drain(q) == []
+    assert pc.state == "paused" and library.items[0].subtitle_track is None
+
+    release.set()
+    await _lookups_done(pc)
+
+    assert calls == ["u/a"]
+    assert library.items[0].subtitle_tracks == TRACKS
+    tracks = _last_view(drain(q))["tracks"]
+    assert tracks["searching"] is False
+    assert [row["selected"] for row in tracks["rows"]] == [False, True, False, False]
+
+
+@pytest.mark.asyncio
+async def test_empty_stored_list_looks_again():
+    fetch, calls, started, release = _blocking_tracks()
+    release.set()
+    pc, receiver, q, cc, library = await _paused_on(["a"], "a", 30.0, fetch_tracks=fetch)
+    library.items[0].subtitle_tracks = []
+
+    await _open_list(pc)
+    await _lookups_done(pc)
+
+    assert calls == ["u/a"] and library.items[0].subtitle_tracks == TRACKS
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("result", [[], OSError("timeout")])
+async def test_lookup_with_no_tracks_or_an_error_goes_back_with_the_notice(result):
+    fetch, calls, started, release = _blocking_tracks(result)
+    release.set()
+    pc, receiver, q, cc, library = await _paused_on(["a"], "a", 30.0, fetch_tracks=fetch)
+
+    await _open_list(pc)
+    await _lookups_done(pc)
+
+    view = _last_view(drain(q))
+    assert view["tracks"] is None and view["flash"] == "Sottotitoli non disponibili"
+    assert pc.screen.selected_command(library.items) == "subtitles"
+    expected = [] if result == [] else None
+    assert library.items[0].subtitle_tracks == expected
+
+
+@pytest.mark.asyncio
+async def test_lookup_that_never_answers_gives_up(monkeypatch):
+    import crt.player_core as player_core
+    monkeypatch.setattr(player_core, "TRACK_LOOKUP_TIMEOUT_S", 0.05)
+    fetch, calls, started, release = _blocking_tracks()
+    pc, receiver, q, cc, library = await _paused_on(["a"], "a", 30.0, fetch_tracks=fetch)
+
+    await _open_list(pc)
+    await _lookups_done(pc)
+    release.set()
+
+    view = _last_view(drain(q))
+    assert view["tracks"] is None and view["flash"] == "Sottotitoli non disponibili"
+    assert library.items[0].subtitle_tracks is None
+
+
+@pytest.mark.asyncio
+async def test_lookup_that_ends_after_the_list_was_closed_only_stores_the_result():
+    fetch, calls, started, release = _blocking_tracks()
+    pc, receiver, q, cc, library = await _paused_on(["a"], "a", 30.0, fetch_tracks=fetch)
+    await _open_list(pc)
+    await pc.seek_relative(-15)  # closes the list
+    drain(q)
+
+    release.set()
+    await _lookups_done(pc)
+
+    assert library.items[0].subtitle_tracks == TRACKS
+    assert screens(drain(q)) == []
+    assert pc.screen.tracks_video_id is None and pc.screen.flash is None
+
+
+@pytest.mark.asyncio
+async def test_reopening_during_a_lookup_does_not_start_a_second_one():
+    fetch, calls, started, release = _blocking_tracks()
+    pc, receiver, q, cc, library = await _paused_on(["a"], "a", 30.0, fetch_tracks=fetch)
+    await _open_list(pc)
+    await pc.seek_relative(-15)  # closes, Sottotitoli still selected
+    await pc.toggle()  # reopens, still searching
+    release.set()
+    await _lookups_done(pc)
+
+    assert calls == ["u/a"]
+    tracks = _last_view(drain(q))["tracks"]
+    assert tracks is not None and tracks["searching"] is False
+
+
+@pytest.mark.asyncio
+async def test_explicit_commands_close_the_list_and_act():
+    pc, receiver, q, cc, library = await _paused_with_tracks()
+    library.items[0].subtitle_track = "man:it"
+    await _open_list(pc)
+    await pc.next()
+    loop_before = library.loop_mode
+
+    r = pc.toggle_loop()
+
+    assert r.did_action and library.loop_mode is not loop_before
+    assert pc.screen.tracks_video_id is None
+    assert _last_view(drain(q))["tracks"] is None
+    assert library.items[0].subtitle_track == "man:it"
+
+    await pc.seek_relative(30)  # back on Sottotitoli (the list closed with it)
+    while pc.screen.selected_command(library.items) != "subtitles":
+        await pc.seek_relative(-15)
+    await pc.toggle()
+    assert pc.screen.tracks_video_id == "a"
+    drain(q)
+
+    r = await pc.delete_request()
+
+    assert r.did_action
+    assert pc.screen.tracks_video_id is None and pc.screen.confirm_video_id == "a"
+    view = _last_view(drain(q))
+    assert view["tracks"] is None and view["flash"] == "Eliminare dalla playlist? OK = sì"
+
+
+@pytest.mark.asyncio
+async def test_stop_with_the_list_open_goes_to_the_stopped_screen():
+    pc, receiver, q, cc, library = await _paused_with_tracks()
+    await _open_list(pc)
+
+    r = await pc.stop()
+
+    assert r.did_action and pc.state == "idle"
+    assert pc.screen.tracks_video_id is None
+    assert _last_view(drain(q))["tracks"] is None
+
+
+@pytest.mark.asyncio
+async def test_sync_removal_of_the_lists_video_closes_the_list():
+    pc, receiver, q, cc, library = await _paused_with_tracks(("a", "b", "c"))
+    await pc.next()  # highlight b
+    await _open_list(pc)
+    assert pc.screen.tracks_video_id == "b"
+    library.items.pop(1)
+    drain(q)
+
+    pc.refresh_screen()
+
+    assert _last_view(drain(q))["tracks"] is None
+    assert pc.screen.tracks_video_id is None
+    r = await pc.toggle()  # acts on the playlist screen
+    assert isinstance(r.did_action, bool)
+
+
+@pytest.mark.asyncio
+async def test_confirm_after_the_lists_video_left_does_nothing():
+    pc, receiver, q, cc, library = await _paused_with_tracks(("a", "b"))
+    await pc.next()
+    await _open_list(pc)
+    library.items.pop(1)
+    drain(q)
+
+    r = await pc.toggle()
+
+    assert r.did_action is False and r.reason == "no_items"
+    assert pc.screen.tracks_video_id is None and pc.state == "paused"
+    assert _last_view(drain(q))["tracks"] is None
+
+
+@pytest.mark.asyncio
+async def test_navigation_key_at_night_only_wakes_the_list():
+    pc, receiver, q, cc, library = await _paused_with_tracks()
+    await _open_list(pc)
+    pc._enter_night()
+    drain(q)
+
+    r = await pc.next()
+
+    assert r.reason == "woke"
+    assert pc.screen.tracks_video_id == "a" and pc.screen.selected_track() == "man:en-GB"
+
+
+@pytest.mark.asyncio
+async def test_open_list_commands_do_not_suspend():
+    fetch, calls, started, release = _blocking_tracks()
+    release.set()
+    pc, receiver, q, cc, library = await _paused_on(
+        ["a", "b"], "a", 30.0, fetch_tracks=fetch, fetch_subtitles=_quick_fetch(),
+    )
+    await _select_command(pc, "subtitles")
+
+    assert _finishes_without_suspending(pc.toggle()).did_action  # open, lookup started
+    await _lookups_done(pc)
+    assert _finishes_without_suspending(pc.next()).did_action
+    assert _finishes_without_suspending(pc.seek_relative(30)).did_action  # close
+    _finishes_without_suspending(pc.toggle())  # open again, tracks known
+    assert _finishes_without_suspending(pc.toggle()).did_action  # confirm
+    assert pc.state == "playing"
+    await _subtitles_done(pc)

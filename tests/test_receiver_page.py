@@ -4,6 +4,14 @@ import re
 PAGE = pathlib.Path(__file__).parent.parent / "crt" / "receiver_page" / "index.html"
 
 
+def test_page_draws_the_track_list():
+    src = PAGE.read_text()
+    assert "SOTTOTITOLI" in src and "Su/Giù = scegli" in src
+    assert re.search(r"subtitles:\s*C\.white", src)   # command colour, shared with Spegni
+    assert "v.tracks" in src
+    assert "Cerco i sottotitoli…" in src
+
+
 def test_page_handles_every_message_type():
     src = PAGE.read_text()
     for t in ("config", "load", "play", "pause", "seek", "blank", "screen", "calibration", "subtitles"):

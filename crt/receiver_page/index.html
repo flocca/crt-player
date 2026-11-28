@@ -163,7 +163,10 @@
   };
   var COMMAND_COLOURS = {
     resume: C.green, delete: C.red, stop: C.yellow, calibrate: C.cyan,
-    loop: C.magenta, sync: C.blue, power: C.white
+    loop: C.magenta, sync: C.blue, power: C.white,
+    // Seven colours, eight commands: Sottotitoli and Spegni are never both
+    // on the visible part of the row.
+    subtitles: C.white
   };
   var ROW_COLOURS = { ready: C.white, done: C.grey, preparing: C.cyan, error: C.magenta };
   var DAYS = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"];
@@ -201,7 +204,8 @@
   }
 
   function headerLine(v) {
-    var sub = v.page + "/" + v.pages;
+    var pg = v.tracks || v;  // the track list has its own subpages
+    var sub = pg.page + "/" + pg.pages;
     var left = "P100 CRT QUEUE  " + sub;
     return [seg("P100", C.yellow), seg(" CRT QUEUE  "), seg(sub, C.yellow),
       seg(padL(headerDate(), COLS - len(left)))];
@@ -293,7 +297,41 @@
     return left;
   }
 
+  // Row 18 of the track list: a notice when there is one, else its help.
+  function tracksBottomLine(v) {
+    if (v.flash) { return bottomLine(v); }
+    var left = "Su/Giù = scegli", help = v.help || "";
+    return [seg(left + padL(help, COLS - len(left)), C.green)];
+  }
+
+  // The subtitle tracks of one video, in place of the playlist (OK on
+  // Sottotitoli): "Nessuno" then the tracks, the highlighted one black on
+  // yellow; while the daemon looks them up, only "Cerco i sottotitoli…".
+  function trackLines(v) {
+    var t = v.tracks, L = [];
+    L.push({ head: true, s: headerLine(v) });
+    L.push({ s: [seg(repeat("▄", COLS), C.blue)] });
+    var count = t.searching ? "" : (t.count === 1 ? "1 traccia" : t.count + " tracce");
+    L.push({ s: [seg("SOTTOTITOLI" + padL(count, COLS - 11), C.cyan)] });
+    L.push({ s: [seg(padR(t.title || "", COLS))] });
+    var rows = t.rows || [];
+    for (var i = 0; i < PER_PAGE; i++) {
+      if (t.searching) {
+        L.push({ s: [seg(i === 0 ? "  Cerco i sottotitoli…" : " ", C.cyan)] });
+      } else if (rows[i]) {
+        var text = padR("  " + rows[i].text, COLS);
+        L.push({ s: [rows[i].selected ? seg(text, C.black, C.yellow) : seg(text)] });
+      } else {
+        L.push({ s: [seg(" ")] });
+      }
+    }
+    for (var j = 0; j < 3; j++) { L.push({ s: [seg(" ")] }); }  // no command row
+    L.push({ s: tracksBottomLine(v) });
+    return L;
+  }
+
   function lines(v) {
+    if (v.tracks) { return trackLines(v); }
     var L = [];
     L.push({ head: true, s: headerLine(v) });
     L.push({ s: [seg(repeat("▄", COLS), C.blue)] });
