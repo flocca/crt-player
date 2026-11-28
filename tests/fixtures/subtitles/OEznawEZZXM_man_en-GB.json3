@@ -1,0 +1,439 @@
+{
+  "wireMagic": "pb3",
+  "pens": [ {
+  
+  } ],
+  "wsWinStyles": [ {
+  
+  } ],
+  "wpWinPositions": [ {
+  
+  } ],
+  "events": [ {
+    "tStartMs": 240,
+    "dDurationMs": 4160,
+    "segs": [ {
+      "utf8": "The universe is twice as old \nas astrophysicists believe,  "
+    } ]
+  }, {
+    "tStartMs": 4400,
+    "dDurationMs": 5120,
+    "segs": [ {
+      "utf8": "and it doesn’t contain any dark matter \nor dark energy. That’s what a physicist  "
+    } ]
+  }, {
+    "tStartMs": 9520,
+    "dDurationMs": 5680,
+    "segs": [ {
+      "utf8": "at the University of Ottawa says, and his \nuniversity just put out a press release  "
+    } ]
+  }, {
+    "tStartMs": 15200,
+    "dDurationMs": 8080,
+    "segs": [ {
+      "utf8": "saying his model “passes key cosmological \ntests.” Well, that’d be quite a story if true."
+    } ]
+  }, {
+    "tStartMs": 23280,
+    "dDurationMs": 5120,
+    "segs": [ {
+      "utf8": "This isn’t the first time the author has made \nheadlines. It’s the same guy who was in the news  "
+    } ]
+  }, {
+    "tStartMs": 28400,
+    "dDurationMs": 5600,
+    "segs": [ {
+      "utf8": "last year already claiming that the universe is \ntwice as old as we think it is. But now he claims  "
+    } ]
+  }, {
+    "tStartMs": 34000,
+    "dDurationMs": 6560,
+    "segs": [ {
+      "utf8": "his theory fits the evidence. And who doesn’t \nlike a good underdog story, so let’s have a look."
+    } ]
+  }, {
+    "tStartMs": 40560,
+    "dDurationMs": 4960,
+    "segs": [ {
+      "utf8": "But first, what problem is he even trying to \nsolve? We have talked about the biggest one  "
+    } ]
+  }, {
+    "tStartMs": 45520,
+    "dDurationMs": 5280,
+    "segs": [ {
+      "utf8": "several times previously. It’s that the James \nWebb Space Telescope has found galaxies in the  "
+    } ]
+  }, {
+    "tStartMs": 50800,
+    "dDurationMs": 6560,
+    "segs": [ {
+      "utf8": "early universe that look too big and have too much \nstructure for their age. No one expected this."
+    } ]
+  }, {
+    "tStartMs": 57360,
+    "dDurationMs": 5040,
+    "segs": [ {
+      "utf8": "By the standard cosmological model, \ngalaxies should build up gradually by  "
+    } ]
+  }, {
+    "tStartMs": 62400,
+    "dDurationMs": 4880,
+    "segs": [ {
+      "utf8": "collisions and mergers. And that takes \na long time. So structures should form  "
+    } ]
+  }, {
+    "tStartMs": 67280,
+    "dDurationMs": 4080,
+    "segs": [ {
+      "utf8": "slowly. But the observations say that isn’t right."
+    } ]
+  }, {
+    "tStartMs": 71360,
+    "dDurationMs": 3920,
+    "segs": [ {
+      "utf8": "The author of the new paper \nproposes a simple solution:  "
+    } ]
+  }, {
+    "tStartMs": 75280,
+    "dDurationMs": 6880,
+    "segs": [ {
+      "utf8": "give the universe more time. If it's 26.7 \nbillion years old rather than the 13.8  "
+    } ]
+  }, {
+    "tStartMs": 82160,
+    "dDurationMs": 5200,
+    "segs": [ {
+      "utf8": "billion that astrophysicists think are correct, \nthen those early galaxies have plenty of time  "
+    } ]
+  }, {
+    "tStartMs": 87360,
+    "dDurationMs": 5680,
+    "segs": [ {
+      "utf8": "to grow up. Even better, he says, he can \ndo it without dark energy and dark matter."
+    } ]
+  }, {
+    "tStartMs": 93040,
+    "dDurationMs": 5200,
+    "segs": [ {
+      "utf8": "He does that with two ingredients. The \nfirst is that the constants of nature,  "
+    } ]
+  }, {
+    "tStartMs": 98240,
+    "dDurationMs": 5600,
+    "segs": [ {
+      "utf8": "like the speed of light and the strength of \ngravity, slowly change over time. The second  "
+    } ]
+  }, {
+    "tStartMs": 103840,
+    "dDurationMs": 6320,
+    "segs": [ {
+      "utf8": "is that light loses energy as it travels. \nThis idea is sometimes called “tired light”."
+    } ]
+  }, {
+    "tStartMs": 110160,
+    "dDurationMs": 5920,
+    "segs": [ {
+      "utf8": "If light loses energy, it does not slow \ndown because light always moves at, well,  "
+    } ]
+  }, {
+    "tStartMs": 116080,
+    "dDurationMs": 3840,
+    "segs": [ {
+      "utf8": "the speed of light. What happens \ninstead is that its colour shifts  "
+    } ]
+  }, {
+    "tStartMs": 119920,
+    "dDurationMs": 3280,
+    "segs": [ {
+      "utf8": "to the red. This is what is called the redshift."
+    } ]
+  }, {
+    "tStartMs": 123200,
+    "dDurationMs": 6640,
+    "segs": [ {
+      "utf8": "In Einstein’s theory of general relativity, energy \nis not conserved. But the energy loss of light,  "
+    } ]
+  }, {
+    "tStartMs": 129840,
+    "dDurationMs": 4880,
+    "segs": [ {
+      "utf8": "and therefore the redshift, is directly \nrelated to the expansion of space. These  "
+    } ]
+  }, {
+    "tStartMs": 134720,
+    "dDurationMs": 5520,
+    "segs": [ {
+      "utf8": "two things must fit together. So we measure \nhow much light has shifted to the red,  "
+    } ]
+  }, {
+    "tStartMs": 140240,
+    "dDurationMs": 5520,
+    "segs": [ {
+      "utf8": "and then we can infer how much the universe \nmust have expanded while it travelled."
+    } ]
+  }, {
+    "tStartMs": 145760,
+    "dDurationMs": 5200,
+    "segs": [ {
+      "utf8": "With the tired light idea now, the redshift \nremains the same because it’s just what we  "
+    } ]
+  }, {
+    "tStartMs": 150960,
+    "dDurationMs": 5920,
+    "segs": [ {
+      "utf8": "observe. But because there is an additional energy \nloss, the contribution from the expansion to the  "
+    } ]
+  }, {
+    "tStartMs": 156880,
+    "dDurationMs": 6080,
+    "segs": [ {
+      "utf8": "redshift is smaller. So one concludes that \nthe universe did not expand that quickly. Or,  "
+    } ]
+  }, {
+    "tStartMs": 162960,
+    "dDurationMs": 5760,
+    "segs": [ {
+      "utf8": "if you go back in time, the big bang must have \nbeen longer ago. And then the time-dependent  "
+    } ]
+  }, {
+    "tStartMs": 168720,
+    "dDurationMs": 6320,
+    "segs": [ {
+      "utf8": "constants, these have the same effect as \ndark energy and dark matter, or so he says."
+    } ]
+  }, {
+    "tStartMs": 175040,
+    "dDurationMs": 7200,
+    "segs": [ {
+      "utf8": "Tired light is not a new idea. It goes back \nto the Swiss astronomer Fritz Zwicky in 1929."
+    } ]
+  }, {
+    "tStartMs": 182240,
+    "dDurationMs": 6160,
+    "segs": [ {
+      "utf8": "Zwicky was the underdog of 20th-century \nastronomy, both brilliant and difficult.  "
+    } ]
+  }, {
+    "tStartMs": 188400,
+    "dDurationMs": 4560,
+    "segs": [ {
+      "utf8": "In 1933, he discovered dark matter. \nBut no one believed him for decades,  "
+    } ]
+  }, {
+    "tStartMs": 192960,
+    "dDurationMs": 4800,
+    "segs": [ {
+      "utf8": "until Vera Rubin confirmed Zwicky’s \nconclusion. His tired light idea,though,  "
+    } ]
+  }, {
+    "tStartMs": 197760,
+    "dDurationMs": 5200,
+    "segs": [ {
+      "utf8": "is wrong because if the redshift of light \ncomes from the expansion of the universe,  "
+    } ]
+  }, {
+    "tStartMs": 202960,
+    "dDurationMs": 4800,
+    "segs": [ {
+      "utf8": "that has other consequences: it generally \nstretches out any measure of time."
+    } ]
+  }, {
+    "tStartMs": 207760,
+    "dDurationMs": 5520,
+    "segs": [ {
+      "utf8": "This means, for example, that distant supernovae \ndon’t just appear more reddish. They also seem to  "
+    } ]
+  }, {
+    "tStartMs": 213280,
+    "dDurationMs": 6080,
+    "segs": [ {
+      "utf8": "happen more slowly. This is not the case for tired \nlight. And the observations agree with Einstein,  "
+    } ]
+  }, {
+    "tStartMs": 219360,
+    "dDurationMs": 6320,
+    "segs": [ {
+      "utf8": "not with tired light. To avoid this problem, the \nauthor only takes a small contribution from tired  "
+    } ]
+  }, {
+    "tStartMs": 225680,
+    "dDurationMs": 6640,
+    "segs": [ {
+      "utf8": "light, so that it’s just about compatible with \nobservations. So, uhm, yeah, you can do this."
+    } ]
+  }, {
+    "tStartMs": 232320,
+    "dDurationMs": 5920,
+    "segs": [ {
+      "utf8": "In the new paper now, the author takes on \nthe problem of how atomic nuclei formed in  "
+    } ]
+  }, {
+    "tStartMs": 238240,
+    "dDurationMs": 5840,
+    "segs": [ {
+      "utf8": "the early universe, in which ratios. This is \ncalled nucleogenesis. The problem is that if  "
+    } ]
+  }, {
+    "tStartMs": 244080,
+    "dDurationMs": 5200,
+    "segs": [ {
+      "utf8": "the universe expanded slower, the ratios \ncome out all wrong. So the author says,  "
+    } ]
+  }, {
+    "tStartMs": 249280,
+    "dDurationMs": 4560,
+    "segs": [ {
+      "utf8": "no problem, we just speed up all the \nphysical processes to make up for it,  "
+    } ]
+  }, {
+    "tStartMs": 253840,
+    "dDurationMs": 6800,
+    "segs": [ {
+      "utf8": "and voila, he gets the same result as the standard \ncosmological model. So, yeah, you can do this."
+    } ]
+  }, {
+    "tStartMs": 260640,
+    "dDurationMs": 5680,
+    "segs": [ {
+      "utf8": "If you look at the maths of his idea, it is \nalso a standard type of cosmological model.  "
+    } ]
+  }, {
+    "tStartMs": 266320,
+    "dDurationMs": 4480,
+    "segs": [ {
+      "utf8": "Because mathematically what happens if you \nmake the constants time-dependent is that  "
+    } ]
+  }, {
+    "tStartMs": 270800,
+    "dDurationMs": 5120,
+    "segs": [ {
+      "utf8": "you introduce new sources that might behave \nlike energy or matter. Indeed the author  "
+    } ]
+  }, {
+    "tStartMs": 275920,
+    "dDurationMs": 6800,
+    "segs": [ {
+      "utf8": "literally reproduces a term that is just the \ncosmological constant. So, yeah, you can do this."
+    } ]
+  }, {
+    "tStartMs": 282720,
+    "dDurationMs": 6240,
+    "segs": [ {
+      "utf8": "But all this does is slowly and painfully \nreinventing the standard model of cosmology.  "
+    } ]
+  }, {
+    "tStartMs": 288960,
+    "dDurationMs": 4480,
+    "segs": [ {
+      "utf8": "If this guy keeps going on for a bit longer, \nI am sure he will figure out that he is just  "
+    } ]
+  }, {
+    "tStartMs": 293440,
+    "dDurationMs": 6080,
+    "segs": [ {
+      "utf8": "using a physically meaningless time and the \nuniverse is still 13.8 billion years old."
+    } ]
+  }, {
+    "tStartMs": 299520,
+    "dDurationMs": 5200,
+    "segs": [ {
+      "utf8": "So it’s a 10 out of 10 on the bullshit \nmeter. Why am I telling you about this?"
+    } ]
+  }, {
+    "tStartMs": 304720,
+    "dDurationMs": 5600,
+    "segs": [ {
+      "utf8": "Because in the end it’s a celebration of \nEinstein’s achievements. No matter how  "
+    } ]
+  }, {
+    "tStartMs": 310320,
+    "dDurationMs": 6560,
+    "segs": [ {
+      "utf8": "much you try to improve it, you always end up \ndoing the same thing anyway. If you watch this  "
+    } ]
+  }, {
+    "tStartMs": 316880,
+    "dDurationMs": 6560,
+    "segs": [ {
+      "utf8": "video at half the speed, it’ll take twice as \nlong. But it’ll still the same f*cking video."
+    } ]
+  }, {
+    "tStartMs": 323440,
+    "dDurationMs": 6160,
+    "segs": [ {
+      "utf8": "Are you someone who frequently adds mathematical \nequations to Word documents, slide presentations,  "
+    } ]
+  }, {
+    "tStartMs": 329600,
+    "dDurationMs": 6080,
+    "segs": [ {
+      "utf8": "educational videos, or technical diagrams? I \nthought you are, and I think you might want  "
+    } ]
+  }, {
+    "tStartMs": 335680,
+    "dDurationMs": 6400,
+    "segs": [ {
+      "utf8": "to have a look at today's sponsor, Radical Pie. \nRadical Pie is an equation editor that produces  "
+    } ]
+  }, {
+    "tStartMs": 342080,
+    "dDurationMs": 5760,
+    "segs": [ {
+      "utf8": "instant professional results, rivaling and often \nexceeding the output quality of LaTeX. With  "
+    } ]
+  }, {
+    "tStartMs": 347840,
+    "dDurationMs": 6000,
+    "segs": [ {
+      "utf8": "Radical Pie, adding beautiful mathematics to your \ndocuments is so easy. You can do it right through  "
+    } ]
+  }, {
+    "tStartMs": 353840,
+    "dDurationMs": 5680,
+    "segs": [ {
+      "utf8": "the user interface where you find a huge variety \nof mathematical and scientific symbols. And you  "
+    } ]
+  }, {
+    "tStartMs": 359520,
+    "dDurationMs": 5760,
+    "segs": [ {
+      "utf8": "can use whatever fonts you want. You'll no longer \nwaste your time trying to find the right LaTeX  "
+    } ]
+  }, {
+    "tStartMs": 365280,
+    "dDurationMs": 6480,
+    "segs": [ {
+      "utf8": "commands or locating an obscure package. You can \nadjust all the fine details like spacing, line  "
+    } ]
+  }, {
+    "tStartMs": 371760,
+    "dDurationMs": 6960,
+    "segs": [ {
+      "utf8": "thickness, arrows, shapes, and even how much an \nintegral leans forward. And Radical Pie also has  "
+    } ]
+  }, {
+    "tStartMs": 378720,
+    "dDurationMs": 7520,
+    "segs": [ {
+      "utf8": "tools that let you draw lines and shapes directly \ninside your equations. Visit radicalpie.com to  "
+    } ]
+  }, {
+    "tStartMs": 386240,
+    "dDurationMs": 8320,
+    "segs": [ {
+      "utf8": "download a free trial. Use my promo code SABINE \nfor 15% off your personal copy that works forever.  "
+    } ]
+  }, {
+    "tStartMs": 394560,
+    "dDurationMs": 5840,
+    "segs": [ {
+      "utf8": "Unlike most software these days, Radical Pie is \nsold under traditional licensing terms and does  "
+    } ]
+  }, {
+    "tStartMs": 400400,
+    "dDurationMs": 7520,
+    "segs": [ {
+      "utf8": "not require you to pay a subscription to keep \nusing it. Thanks for watching. See you tomorrow."
+    } ]
+  } ]
+}
