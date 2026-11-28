@@ -507,3 +507,35 @@ def test_cursor_item_returns_none_when_cursor_video_id_not_in_items():
     ls.items.append(QueueItem(url="u/A", video_id="A"))
     ls.cursor_video_id = "ZZZ"
     assert ls.cursor_item() is None
+
+
+def test_requeue_keeps_the_subtitle_choice():
+    tracks = [{"id": "man:it", "name": "Italiano"}]
+    item = QueueItem(url="u", video_id="a", status="ready", filename="a.mp4",
+                     subtitle_tracks=tracks, subtitle_track="man:it")
+    item.requeue()
+    assert item.subtitle_track == "man:it"
+    assert item.subtitle_tracks == tracks
+
+
+def test_delete_files_removes_every_subtitle_file_of_the_video(tmp_path):
+    for name in ("a_subs_man-it.json3", "a_subs_auto-en-orig.json3", "ab_subs_man-it.json3"):
+        (tmp_path / name).write_text("{}")
+    with patch.object(config_module, "TEMP_DIR", str(tmp_path)):
+        QueueItem(url="u", video_id="a").delete_files()
+    assert [p.name for p in tmp_path.iterdir()] == ["ab_subs_man-it.json3"]
+
+
+def test_delete_files_without_video_id_leaves_subtitle_files(tmp_path):
+    (tmp_path / "_subs_man-it.json3").write_text("{}")
+    with patch.object(config_module, "TEMP_DIR", str(tmp_path)):
+        QueueItem(url="u").delete_files()
+    assert [p.name for p in tmp_path.iterdir()] == ["_subs_man-it.json3"]
+
+
+def test_subtitle_path(tmp_path):
+    with patch.object(config_module, "TEMP_DIR", str(tmp_path)):
+        assert QueueItem(url="u", video_id="a").subtitle_path() is None
+        assert QueueItem(url="u", subtitle_track="man:it").subtitle_path() is None
+        item = QueueItem(url="u", video_id="a", subtitle_track="man:it")
+        assert item.subtitle_path() == str(tmp_path / "a_subs_man-it.json3")
