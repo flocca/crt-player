@@ -6,7 +6,10 @@ from crt.screen import (
     COLUMNS,
     CONFIRM_DELETE,
     EMPTY_PLAYLIST,
+    LABELS,
+    TRACKS_HELP,
     Screen,
+    _fits,
     preview_window,
     row_for,
 )
@@ -114,8 +117,9 @@ def test_move_wraps_and_resets_command():
 def test_move_command_wraps_over_two_rows():
     lib = items(("a", "paused"))
     s = Screen("a", "a")
-    assert s.commands(lib) == ["resume", "delete", "stop", "calibrate", "loop", "sync", "power"]
-    s.command_index = 6
+    assert s.commands(lib) == [
+        "resume", "subtitles", "delete", "stop", "calibrate", "loop", "sync", "power"]
+    s.command_index = 7
     s.confirm_video_id = "a"
     s.flash = "x"
     s.move_command(lib, +1)
@@ -127,7 +131,8 @@ def test_move_command_wraps_over_two_rows():
 
 def test_commands_without_stop_when_stopped():
     lib = items(("a", "ready"))
-    assert Screen("a").commands(lib) == ["resume", "delete", "calibrate", "loop", "sync", "power"]
+    assert Screen("a").commands(lib) == [
+        "resume", "subtitles", "delete", "calibrate", "loop", "sync", "power"]
 
 
 def test_resume_label():
@@ -207,7 +212,7 @@ def test_paused_position_and_state():
     assert v["state"] == "paused" and v["paused_position"] == 30
     assert v["paused_duration"] == 552
     assert [c["key"] for c in v["commands"]] == [
-        "resume", "delete", "stop", "calibrate", "loop", "sync", "power"]
+        "resume", "subtitles", "delete", "stop", "calibrate", "loop", "sync", "power"]
     assert v["commands"][0]["label"] == "Riprendi" and v["commands"][0]["selected"]
     assert v["command_first"] == 0
     assert v["help"] == "OK = Riprendi"
@@ -273,29 +278,30 @@ def _selected_is_whole(v):
 
 
 def test_command_row_scrolls_only_when_the_selection_runs_past_the_edge():
-    """One row of 46 columns: Spegni is past column 40, so reaching it
-    scrolls by whole commands; going back left scrolls only at Riprendi."""
+    """One row of 58 columns: Calibra is past column 40, so reaching it
+    scrolls by whole commands; going back left scrolls only at Sottotitoli
+    and Riprendi."""
     lib = items(("a", "paused"), ("b", "ready"))
     s = Screen("a", "a")
     firsts = []
-    for _ in range(6):
+    for _ in range(7):
         s.move_command(lib, +1)
         firsts.append(view(s, lib, "a")["command_first"])
-    assert firsts == [0, 0, 0, 0, 0, 1]
+    assert firsts == [0, 0, 0, 1, 1, 2, 2]
     v = view(s, lib, "a")
     assert _drawn(v) == "…Elimina Stop Calibra Loop Sync Spegni"
     firsts = []
-    for _ in range(6):
+    for _ in range(7):
         s.move_command(lib, -1)
         firsts.append(view(s, lib, "a")["command_first"])
-    assert firsts == [1, 1, 1, 1, 1, 0]
+    assert firsts == [2, 2, 2, 2, 2, 1, 0]
 
 
 def test_command_row_wraps_back_to_the_start():
     lib = items(("a", "paused"))
     s = Screen("a", "a")
     s.move_command(lib, -1)  # from Riprendi to Spegni
-    assert view(s, lib, "a")["command_first"] == 1
+    assert view(s, lib, "a")["command_first"] == 2
     s.move_command(lib, +1)  # and back to Riprendi
     assert view(s, lib, "a")["command_first"] == 0
 
@@ -304,7 +310,7 @@ def test_row_change_scrolls_the_command_row_back():
     lib = items(("a", "paused"), ("b", "ready"))
     s = Screen("a", "a")
     s.move_command(lib, -1)
-    assert view(s, lib, "a")["command_first"] == 1
+    assert view(s, lib, "a")["command_first"] == 2
     s.move(lib, +1)
     assert view(s, lib, "a")["command_first"] == 0
 
@@ -325,23 +331,27 @@ def test_selected_command_is_always_whole_on_screen(loaded, position):
 
 def test_command_row_marks_the_cut_sides_with_an_ellipsis():
     lib = items(("a", "paused"), ("b", "ready"))
-    assert _drawn(view(Screen("a", "a"), lib, "a")) == "Riprendi Elimina Stop Calibra Loop Sync…"
-    assert _drawn(view(Screen("b"), lib, "a")) == "Riproduci Elimina Calibra Loop Sync Spe…"
+    assert _drawn(view(Screen("a", "a"), lib, "a")) == "Riprendi Sottotitoli Elimina Stop Calib…"
+    assert _drawn(view(Screen("b"), lib, "a")) == "Riproduci Sottotitoli Elimina Calibra L…"
     s = Screen("b")
     s.move_command(lib, -1)
     assert _drawn(view(s, lib, "a")) == "…Elimina Calibra Loop Sync Spegni"
 
 
 def test_right_ellipsis_never_covers_the_selected_command():
-    """Paused on a with b highlighted (Riproduci): Sync ends on column 40,
-    where the "…" goes, so selecting it scrolls."""
+    """Paused on a with b highlighted (Riproduci): Calibra would run past
+    column 40, so selecting it scrolls; Loop then ends just before the "…"."""
     lib = items(("a", "paused"), ("b", "ready"))
     s = Screen("b", "a")
-    for _ in range(5):
+    for _ in range(4):
         s.move_command(lib, +1)
     v = view(s, lib, "a")
-    assert v["commands"][5]["label"] == "Sync" and v["commands"][5]["selected"]
-    assert _drawn(v) == "…Elimina Stop Calibra Loop Sync Spegni"
+    assert v["commands"][4]["label"] == "Calibra" and v["commands"][4]["selected"]
+    assert _drawn(v) == "…Sottotitoli Elimina Stop Calibra Loop …"
+    s.move_command(lib, +1)
+    v = view(s, lib, "a")
+    assert v["commands"][5]["label"] == "Loop" and v["commands"][5]["selected"]
+    assert _drawn(v) == "…Sottotitoli Elimina Stop Calibra Loop …"
 
 
 def test_empty_library_command_row_never_scrolls():
@@ -349,3 +359,159 @@ def test_empty_library_command_row_never_scrolls():
     for _ in range(4):
         s.move_command([], +1)
         assert view(s, [])["command_first"] == 0
+
+
+# ---------------------------------------------------------------------
+# Subtitles: the command and the track list
+# ---------------------------------------------------------------------
+
+TRACKS = [{"id": "man:en-GB", "name": "English (UK)"}, {"id": "auto:en-orig", "name": "English (automatici)"},
+          {"id": "man:it", "name": "Italiano"}]
+
+
+def test_subtitles_is_the_second_command_and_always_there():
+    lib = items(("a", "paused"), ("b", "ready"))
+    assert Screen("a", "a").commands(lib) == [
+        "resume", "subtitles", "delete", "stop", "calibrate", "loop", "sync", "power"]
+    assert Screen("b").commands(lib) == [
+        "resume", "subtitles", "delete", "calibrate", "loop", "sync", "power"]
+    assert Screen(None).commands([]) == ["calibrate", "loop", "sync", "power"]
+    assert LABELS["subtitles"] == "Sottotitoli"
+
+
+@pytest.mark.parametrize("loaded", ["a", None])
+def test_first_view_of_the_command_row_still_fits_the_selected_command(loaded):
+    lib = items(("a", "paused" if loaded else "ready"), ("b", "ready"))
+    for index in range(len(Screen("a", loaded).commands(lib))):
+        s = Screen("a", loaded)
+        s.command_index = index
+        v = view(s, lib, "a")
+        labels = [c["label"] for c in v["commands"]]
+        assert _fits(labels, v["command_first"], index), (index, v["command_first"])
+
+
+def test_help_names_sottotitoli_when_it_is_selected():
+    lib = items(("a", "paused"))
+    s = Screen("a", "a")
+    s.move_command(lib, +1)
+    assert s.selected_command(lib) == "subtitles"
+    assert view(s, lib, "a")["help"] == "OK = Sottotitoli"
+
+
+def test_open_tracks_highlights_the_first_track_when_subtitles_are_off():
+    s = Screen("a")
+    s.open_tracks("a", TRACKS, None)
+    assert s.tracks_video_id == "a" and s.selected_track() == "man:en-GB"
+
+
+def test_open_tracks_highlights_the_current_choice():
+    s = Screen("a")
+    s.open_tracks("a", TRACKS, "man:it")
+    assert s.selected_track() == "man:it"
+
+
+def test_open_tracks_with_a_choice_no_longer_listed_highlights_the_first_track():
+    s = Screen("a")
+    s.open_tracks("a", TRACKS, "man:de")
+    assert s.selected_track() == "man:en-GB"
+
+
+def test_move_track_wraps_over_nessuno_and_the_tracks():
+    s = Screen("a")
+    s.open_tracks("a", TRACKS, None)
+    assert s.move_track(-1) and s.selected_track() is None
+    assert s.move_track(-1) and s.selected_track() == "man:it"
+    assert s.move_track(+1) and s.selected_track() is None
+    assert s.move_track(+1) and s.selected_track() == "man:en-GB"
+
+
+def test_tracks_view():
+    lib = items(("a", "paused"), ("b", "ready"))
+    s = Screen("a", "a")
+    s.open_tracks("a", TRACKS, None)
+    v = view(s, lib, "a")
+    assert v["tracks"] == {
+        "title": "Ta", "count": 3, "page": 1, "pages": 1, "searching": False,
+        "rows": [
+            {"text": "Nessuno", "selected": False},
+            {"text": "English (UK)", "selected": True},
+            {"text": "English (automatici)", "selected": False},
+            {"text": "Italiano", "selected": False},
+        ],
+    }
+    assert v["commands"] == [] and v["help"] == TRACKS_HELP == "OK = conferma"
+    assert v["state"] == "paused" and v["background"] == "frame"
+    assert [r["num"] for r in v["rows"]] == [1, 2]
+
+
+def test_tracks_view_title_is_the_lists_video():
+    lib = items(("a", "paused"), ("b", "ready"))
+    s = Screen("b", "a")
+    s.open_tracks("b", TRACKS, None)
+    assert view(s, lib, "a")["tracks"]["title"] == "Tb"
+
+
+def test_more_than_ten_entries_go_to_a_second_page():
+    lib = items(("a", "paused"))
+    tracks = [{"id": f"man:x{i}", "name": f"L{i}"} for i in range(12)]
+    s = Screen("a", "a")
+    s.open_tracks("a", tracks, None)
+    v = view(s, lib, "a")["tracks"]
+    assert v["pages"] == 2 and v["page"] == 1 and len(v["rows"]) == 10 and v["count"] == 12
+    for _ in range(9):
+        s.move_track(+1)  # entry 11: the 10th track
+    v = view(s, lib, "a")["tracks"]
+    assert s.selected_track() == "man:x9"
+    assert v["page"] == 2 and len(v["rows"]) == 3
+    assert [r["text"] for r in v["rows"]] == ["L9", "L10", "L11"]
+    assert [r["selected"] for r in v["rows"]] == [True, False, False]
+
+
+def test_searching_list_is_empty_and_ignores_moves():
+    lib = items(("a", "paused"))
+    s = Screen("a", "a")
+    s.open_tracks("a", None, None)
+    assert s.tracks_searching
+    v = view(s, lib, "a")["tracks"]
+    assert v["rows"] == [] and v["searching"] is True and v["count"] == 0
+    assert v["page"] == 1 and v["pages"] == 1
+    assert s.move_track(+1) is False
+    assert s.selected_track() is None
+
+
+def test_set_tracks_fills_a_searching_list():
+    s = Screen("a")
+    s.open_tracks("a", None, None)
+    s.set_tracks(TRACKS, None)
+    assert not s.tracks_searching and s.selected_track() == "man:en-GB"
+
+
+def test_close_tracks_keeps_the_subtitles_command_selected():
+    lib = items(("a", "paused"))
+    s = Screen("a", "a")
+    s.move_command(lib, +1)
+    s.open_tracks("a", TRACKS, None)
+    s.close_tracks()
+    assert s.selected_command(lib) == "subtitles"
+    assert s.tracks_video_id is None and not s.tracks_searching
+    assert view(s, lib, "a")["tracks"] is None
+
+
+def test_list_closes_when_its_video_leaves_the_playlist():
+    lib = items(("a", "paused"), ("b", "ready"))
+    s = Screen("a", "a")
+    s.open_tracks("a", TRACKS, None)
+    s.fix_selection(lib[1:], "b")
+    assert s.tracks_video_id is None
+    assert view(s, lib[1:], "b")["tracks"] is None
+
+
+def test_moving_the_row_or_the_command_is_not_reachable_with_the_list_open():
+    lib = items(("a", "paused"), ("b", "ready"))
+    s = Screen("a", "a")
+    s.open_tracks("a", TRACKS, None)
+    s.move(lib, +1)
+    assert s.tracks_video_id is None
+    s.open_tracks("b", TRACKS, None)
+    s.move_command(lib, +1)
+    assert s.tracks_video_id is None
