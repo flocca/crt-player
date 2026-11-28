@@ -26,11 +26,18 @@ from typing import Callable
 
 from googleapiclient.errors import HttpError
 
-from crt import config
+from crt import config, subtitles
 from crt.chromecast_mgr import ChromecastManager
 from crt.library_store import LibraryStore, QueueItem
 from crt.receiver import ReceiverChannel
-from crt.screen import END_OF_QUEUE_NOTICE, NOT_READY_NOTICE, REMOVED_NOTICE, Screen
+from crt.screen import (
+    END_OF_QUEUE_NOTICE,
+    NOT_READY_NOTICE,
+    REMOVED_NOTICE,
+    SUBTITLES_OFF_NOTICE,
+    SUBTITLES_UNAVAILABLE_NOTICE,
+    Screen,
+)
 from crt.youtube_client import YouTubeAuthError
 
 log = logging.getLogger(__name__)
@@ -44,6 +51,12 @@ NOTICE_S = 2.0
 MEDIA_ERROR_NOTICE = "Errore nel video"
 # Calibration asked before the startup render finished, or after it failed.
 CALIBRATION_NOT_READY_NOTICE = "Calibrazione non pronta"
+# A subtitle text download gives up after this long in all (the socket
+# timeout inside it is 10 s; one request in four timed out in the trial).
+SUBTITLE_FETCH_TIMEOUT_S = 30.0
+# The lookup of a video's track list (OK on Sottotitoli with none stored)
+# gives up after this long.
+TRACK_LOOKUP_TIMEOUT_S = 30.0
 # Seconds the calibration pattern stays without a key press.
 CALIBRATION_TIMEOUT_S = 60.0
 # Seconds after the page's last event-stream subscriber leaves before the
@@ -101,6 +114,28 @@ def _get_local_ip() -> str:
         s.close()
 
 
+def _write_atomically(path: str, data: bytes) -> None:
+    """Write `data` to `path` through a temporary name, so a reader never
+    sees half a file."""
+    tmp = f"{path}.part"
+    with open(tmp, "wb") as f:
+        f.write(data)
+    os.replace(tmp, path)
+
+
+def _announcement(tracks: list[dict] | None, track_id: str) -> str:
+    """The notice on the video for a confirmed track: its name, or its id
+    when the list no longer has it."""
+    return f"Sottotitoli: {subtitles.track_name(tracks, track_id) or track_id}"
+
+
+def _unlink_quietly(path: str) -> None:
+    try:
+        os.unlink(path)
+    except FileNotFoundError:
+        pass
+
+
 class PlayerCore:
     # Path of the calibration clip once prepare_calibration rendered it.
     _calibration_clip: str | None = None
@@ -114,6 +149,8 @@ class PlayerCore:
         on_cache_miss: Callable[[], None] | None = None,
         on_sync_request: Callable[[], None] | None = None,
         clock: Callable[[], float] = time.monotonic,
+        fetch_subtitles: Callable[[str, str], bytes] = subtitles.fetch_raw,
+        fetch_tracks: Callable[[str], list[dict]] = subtitles.fetch_tracks,
     ) -> None:
         self.library = library
         self.chromecast = chromecast
@@ -147,6 +184,17 @@ class PlayerCore:
         # Background part of each deletion (cache unlinks, YouTube delete),
         # kept referenced until done so it is not garbage-collected.
         self._delete_tasks: set[asyncio.Task] = set()
+        # Subtitle text downloads under way, at most one per
+        # (video_id, track_id); blocking (url, track_id) -> raw json3.
+        self._fetch_subtitles = fetch_subtitles
+        self._subtitle_tasks: dict[tuple[str, str], asyncio.Task] = {}
+        # Downloads whose result announces the track on the video (a choice
+        # confirmed while its text was missing).
+        self._subtitle_announce: set[tuple[str, str]] = set()
+        # Track list lookups under way, at most one per video_id; blocking
+        # url -> tracks.
+        self._fetch_tracks = fetch_tracks
+        self._track_lookups: dict[str, asyncio.Task] = {}
         # Invoked when an item's encoded file is found missing on disk and the
         # item is re-queued (issue #10). Wired to pipeline.wake_prepare so the
         # prepare loop re-downloads/re-encodes it immediately.
@@ -428,6 +476,9 @@ class PlayerCore:
         the screen and acts, and drops a pending delete confirmation."""
         if self.screen is None:
             return
+        # The track list closes, the choice unchanged (before the wake, which
+        # would draw it once more).
+        self._close_tracks()
         woke = self._wake_if_night()
         if self.screen.confirm_video_id is not None:
             self._cancel_confirm()
@@ -643,6 +694,12 @@ class PlayerCore:
         return True
 
     def _move_row(self, delta: int) -> ActionResult:
+        if self.screen.tracks_video_id is not None:
+            # Up/Down inside the track list; nothing to move while searching.
+            if not self.screen.move_track(delta):
+                return _NO_PLAYABLE
+            self._send_screen()
+            return _DID_ACTION
         if self._cancel_confirm():
             return _DID_ACTION
         self.screen.fix_selection(self.library.items, self.library.cursor_video_id)
@@ -651,6 +708,9 @@ class PlayerCore:
         return _DID_ACTION
 
     def _move_command(self, delta: int) -> ActionResult:
+        if self._close_tracks():
+            # Left/Right close the track list without changing the choice.
+            return _DID_ACTION
         if self._cancel_confirm():
             return _DID_ACTION
         self.screen.move_command(self.library.items, delta)
@@ -717,6 +777,8 @@ class PlayerCore:
         """OK while the screen is shown: run the selected command on the
         highlighted row, or confirm a pending delete."""
         screen = self.screen
+        if screen.tracks_video_id is not None:
+            return await self._confirm_track()
         items = self.library.items
         pending = screen.confirm_video_id
         # Drops the confirmation if the sync removed that video meanwhile.
@@ -748,6 +810,8 @@ class PlayerCore:
                 self._flash(NOT_READY_NOTICE)
                 return _NO_PLAYABLE
             return self._cast(item)
+        if command == "subtitles":
+            return self._open_tracks()
         if command == "delete":
             screen.confirm_video_id = screen.selected_video_id
             self._send_screen()
@@ -765,6 +829,115 @@ class PlayerCore:
             return self.power_off()
         log.warning("Unknown screen command %s", command)
         return _NO_PLAYABLE
+
+    # Subtitle track list ------------------------------------------------
+
+    def _close_tracks(self) -> bool:
+        """Close the track list, if open, and redraw the screen at once: the
+        TV must never keep a list the model has closed. True if it was open."""
+        if self.screen is None or self.screen.tracks_video_id is None:
+            return False
+        self.screen.close_tracks()
+        if self._screen_shown():
+            self._send_screen()
+        return True
+
+    def _open_tracks(self) -> ActionResult:
+        """OK on Sottotitoli: open the track list of the highlighted video,
+        empty and searching when its tracks are not known yet (or none were
+        found when it was prepared: a video gets automatic captions later)."""
+        screen = self.screen
+        item = next(
+            (i for i in self.library.items if i.video_id == screen.selected_video_id), None,
+        )
+        if item is None:
+            return _NO_ITEMS
+        if not item.cache_file_present():
+            if item.filename:
+                self._requeue_missing_cache(item)
+            self._flash(NOT_READY_NOTICE)
+            return _NO_PLAYABLE
+        if item.subtitle_tracks:
+            screen.open_tracks(item.video_id, item.subtitle_tracks, item.subtitle_track)
+            self._send_screen()
+            return _DID_ACTION
+        screen.open_tracks(item.video_id, None, None)
+        self._send_screen()
+        self._start_track_lookup(item)
+        return _DID_ACTION
+
+    async def _confirm_track(self) -> ActionResult:
+        """OK inside the track list: store the highlighted choice on the
+        list's video and play it as Riprendi/Riproduci would. Nothing while
+        searching: an OK never picks a track not seen yet."""
+        screen = self.screen
+        if screen.tracks_searching:
+            return _NO_PLAYABLE
+        item = next(
+            (i for i in self.library.items if i.video_id == screen.tracks_video_id), None,
+        )
+        if item is None:
+            screen.close_tracks()
+            self._send_screen()
+            return _NO_ITEMS
+        choice = screen.selected_track()
+        tracks = screen.tracks
+        previous = item.subtitle_track
+        item.subtitle_track = choice
+        screen.close_tracks()  # every path below redraws or hides the screen
+        if choice is not None:
+            notice = _announcement(tracks, choice)
+        elif previous is not None:
+            notice = SUBTITLES_OFF_NOTICE
+        else:
+            notice = None
+        log.info("Subtitles of %s: %s (was %s)", item.video_id, choice, previous)
+        if item.video_id == screen.loaded_video_id:
+            return await self._resume(announce=True, notice=notice)
+        if not item.cache_file_present():
+            if item.filename:
+                self._requeue_missing_cache(item)
+            self._flash(NOT_READY_NOTICE)
+            return _NO_PLAYABLE
+        return self._cast(item, announce=True, notice=notice)
+
+    def _start_track_lookup(self, item: QueueItem) -> None:
+        """Ask YouTube for the item's track list in the background, unless a
+        lookup for that video is under way. Never awaits."""
+        video_id = item.video_id
+        if video_id in self._track_lookups:
+            return
+        task = asyncio.get_running_loop().create_task(
+            self._lookup_tracks(item), name=f"tracks_{video_id}",
+        )
+        self._track_lookups[video_id] = task
+        task.add_done_callback(lambda _t, v=video_id: self._track_lookups.pop(v, None))
+
+    async def _lookup_tracks(self, item: QueueItem) -> None:
+        """Store the looked-up tracks on the item (a failure keeps what it
+        had), then fill the list if it is still open on that video and
+        searching; with no tracks, close it with a notice."""
+        video_id = item.video_id
+        try:
+            tracks = await asyncio.wait_for(
+                asyncio.to_thread(self._fetch_tracks, item.url), TRACK_LOOKUP_TIMEOUT_S,
+            )
+        except Exception as e:
+            log.warning("Subtitle tracks of %s not available: %r", video_id, e)
+            tracks = None
+        else:
+            item.subtitle_tracks = tracks
+            log.info("Subtitle tracks of %s: %d", video_id, len(tracks))
+        screen = self.screen
+        if screen is None or screen.tracks_video_id != video_id or not screen.tracks_searching:
+            return
+        if tracks:
+            screen.set_tracks(tracks, item.subtitle_track)
+            if self._screen_shown():
+                self._send_screen()
+        else:
+            screen.close_tracks()
+            self._flash(SUBTITLES_UNAVAILABLE_NOTICE)
 
     def toggle_loop(self) -> ActionResult:
         self._explicit_command()
@@ -842,21 +1015,26 @@ class PlayerCore:
 
         self._clear_later("flash", NOTICE_S, _clear)
 
-    async def _resume(self) -> ActionResult:
+    async def _resume(self, *, announce: bool = False, notice: str | None = None) -> ActionResult:
         """Resume the paused video. If the page is gone (another app took the
         Chromecast, or it is reconnecting), or it could not play the file,
         load the video again at the saved position instead of sending `play`
-        to nobody or to a broken element."""
+        to nobody or to a broken element.
+
+        `announce`: a subtitle choice was just confirmed; its subtitles
+        message follows, carrying `notice` (see _send_subtitles)."""
         item = self._loaded_item() or self.library.cursor_item()
         if not self._page_ready() or self._load_failed:
             if item is None:
                 return _NO_PLAYABLE
             log.info("Resume by reloading %s", item.video_id)
-            return self._cast(item)
+            return self._cast(item, announce=announce, notice=notice)
         self.receiver.send({"type": "screen", "view": None})
         self.receiver.send({"type": "play"})
         if item is not None:
             item.status = "playing"
+            if announce and item.filename:
+                self._send_subtitles(item, notice, announce=True)
         self._cancel_night_timer()
         self.screen = None
         self.state = "playing"
@@ -945,6 +1123,7 @@ class PlayerCore:
             return ActionResult(True, deleted_video_id=await self.delete_current())
         items = self.library.items
         if self._screen_shown():
+            self._close_tracks()
             woke = self._wake_if_night()
             if self._cancel_confirm():
                 return _DID_ACTION
@@ -1111,7 +1290,9 @@ class PlayerCore:
     # Cast helpers
     # ------------------------------------------------------------------
 
-    def _cast(self, item: QueueItem) -> ActionResult:
+    def _cast(
+        self, item: QueueItem, *, announce: bool = False, notice: str | None = None,
+    ) -> ActionResult:
         """Load `item` on the page and make it the cursor.
 
         Never waits: if the page is not open, the state is set anyway and the
@@ -1119,6 +1300,7 @@ class PlayerCore:
         video when it connects. The cursor moves only when a video is loaded,
         so a failed pick leaves the screen and the pause on the video on screen.
         Returns _NO_PLAYABLE when the encoded file is missing (issue #6).
+        `announce` and `notice` go to the load's subtitles message.
         """
         if not item.cache_file_present():
             if item.filename:
@@ -1155,13 +1337,8 @@ class PlayerCore:
         # watcher doesn't fire immediately for the new one.
         self.receiver.reset_ended()
         self.receiver.send({"type": "screen", "view": None})
-        self.receiver.send({
-            "type": "load",
-            "url": self._media_url(item.filename),
-            "position": item.playback_position,
-            "autoplay": True,
-        })
         self._loaded_video_id = item.video_id
+        self._send_load(item, autoplay=True, announce=announce, notice=notice)
         self.library.cursor_video_id = item.video_id
         self._load_failed = False
         self._cancel_night_timer()
@@ -1176,6 +1353,116 @@ class PlayerCore:
             return _LAUNCHING
         log.info("Playing %s (resume from %.1fs)", item.video_id, item.playback_position)
         return _DID_ACTION
+
+    def _send_load(
+        self, item: QueueItem, *, autoplay: bool, announce: bool = False, notice: str | None = None,
+    ) -> None:
+        """Load `item` on the page from its saved position, then tell the page
+        its subtitles: every load is followed by its subtitles message."""
+        self.receiver.send({
+            "type": "load",
+            "url": self._media_url(item.filename),
+            "position": item.playback_position,
+            "autoplay": autoplay,
+        })
+        self._send_subtitles(item, notice, announce=announce)
+
+    def _send_subtitles(
+        self, item: QueueItem, notice: str | None = None, *, announce: bool = False,
+    ) -> None:
+        """Tell the page where the cues of `item`'s chosen track are, or that
+        it has none (off, or the text not downloaded yet: then the download
+        starts in the background and a later message brings the URL).
+
+        `notice` is shown on the video. While the text is missing it is
+        dropped: with `announce` the download's result carries the
+        announcement instead (or "Sottotitoli non disponibili")."""
+        url = None
+        path = item.subtitle_path()
+        if path is not None:
+            if os.path.isfile(path):
+                url = f"/receiver/cues/{item.video_id}?t={item.subtitle_track}"
+            else:
+                notice = None
+                self._ensure_subtitles(item, announce=announce)
+        self.receiver.send({
+            "type": "subtitles",
+            "src": self._media_url(item.filename),
+            "url": url,
+            "notice": notice,
+        })
+
+    def _ensure_subtitles(self, item: QueueItem, *, announce: bool = False) -> None:
+        """Start the download of the chosen track's text in the background,
+        unless one for the same video and track is under way. Never awaits."""
+        track_id = item.subtitle_track
+        if not track_id or not item.video_id:
+            return
+        key = (item.video_id, track_id)
+        if announce:
+            # Also when a download is already under way: its result announces.
+            self._subtitle_announce.add(key)
+        if key in self._subtitle_tasks:
+            return
+        task = asyncio.get_running_loop().create_task(
+            self._download_subtitles(item, track_id),
+            name=f"subtitles_{item.video_id}",
+        )
+        self._subtitle_tasks[key] = task
+        task.add_done_callback(lambda _t, key=key: self._download_done(key))
+
+    def _download_done(self, key: tuple[str, str]) -> None:
+        self._subtitle_tasks.pop(key, None)
+        self._subtitle_announce.discard(key)
+
+    def _subtitles_still_wanted(self, item: QueueItem, track_id: str) -> bool:
+        """The download's result is for what the page shows now: the item is
+        in the library, still on that track, loaded and playing or paused."""
+        return (
+            any(i is item for i in self.library.items)
+            and item.subtitle_track == track_id
+            and item.video_id == self._loaded_video_id
+            and self.state in ("playing", "paused")
+            and bool(item.filename)
+        )
+
+    async def _download_subtitles(self, item: QueueItem, track_id: str) -> None:
+        """Background download of one track's raw text into the cache. A
+        failure is only a notice on the video: the choice and the item's
+        status stay as they are, and the next load of the video retries."""
+        video_id = item.video_id
+        path = os.path.join(config.TEMP_DIR, config.subtitle_filename(video_id, track_id))
+        try:
+            raw = await asyncio.wait_for(
+                asyncio.to_thread(self._fetch_subtitles, item.url, track_id),
+                SUBTITLE_FETCH_TIMEOUT_S,
+            )
+            await asyncio.to_thread(_write_atomically, path, raw)
+        except Exception as e:
+            log.warning("Subtitles %s of %s not available: %r", track_id, video_id, e)
+            if self._subtitles_still_wanted(item, track_id):
+                self.receiver.send({
+                    "type": "subtitles",
+                    "src": self._media_url(item.filename),
+                    "url": None,
+                    "notice": SUBTITLES_UNAVAILABLE_NOTICE,
+                })
+            return
+        if not any(i is item for i in self.library.items):
+            # Deleted (or removed by the sync) while downloading: its files
+            # are already gone, so is this one.
+            log.info("Subtitles of %s arrived after it left the library: dropped", video_id)
+            try:
+                await asyncio.to_thread(_unlink_quietly, path)
+            except Exception:
+                log.exception("Removing %s failed", path)
+            return
+        log.info("Subtitles %s of %s downloaded", track_id, video_id)
+        if self._subtitles_still_wanted(item, track_id):
+            notice = None
+            if (video_id, track_id) in self._subtitle_announce:
+                notice = _announcement(item.subtitle_tracks, track_id)
+            self._send_subtitles(item, notice=notice)
 
     async def watch_natural_end(self) -> None:
         """Background loop: when the page reports the natural end of the
@@ -1305,22 +1592,12 @@ class PlayerCore:
             if self._calibration_return == "paused" and item is not None and item.filename:
                 # The video under the pattern, so ending calibration lands
                 # on a paused frame that OK can resume.
-                self.receiver.send({
-                    "type": "load",
-                    "url": self._media_url(item.filename),
-                    "position": item.playback_position,
-                    "autoplay": False,
-                })
+                self._send_load(item, autoplay=False)
             self.receiver.send({"type": "calibration", "url": self._calibration_url})
             return
         if self.state in ("playing", "paused") and item is not None and item.filename:
             self._snapshot_position(item)
-            self.receiver.send({
-                "type": "load",
-                "url": self._media_url(item.filename),
-                "position": item.playback_position,
-                "autoplay": self.state == "playing",
-            })
+            self._send_load(item, autoplay=self.state == "playing")
             if self.state == "paused" and self.screen is not None:
                 self._send_screen()
             else:

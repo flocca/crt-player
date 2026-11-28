@@ -1,0 +1,1015 @@
+{
+  "wireMagic": "pb3",
+  "pens": [ {
+  
+  } ],
+  "wsWinStyles": [ {
+  
+  } ],
+  "wpWinPositions": [ {
+  
+  } ],
+  "events": [ {
+    "tStartMs": 3708,
+    "dDurationMs": 2169,
+    "segs": [ {
+      "utf8": "Does anyone else feel,"
+    } ]
+  }, {
+    "tStartMs": 5877,
+    "dDurationMs": 2544,
+    "segs": [ {
+      "utf8": "no matter what you think about AI,"
+    } ]
+  }, {
+    "tStartMs": 8463,
+    "dDurationMs": 2002,
+    "segs": [ {
+      "utf8": "[that] it just feels a little bit wrong?"
+    } ]
+  }, {
+    "tStartMs": 11216,
+    "dDurationMs": 1752,
+    "segs": [ {
+      "utf8": "You use it,"
+    } ]
+  }, {
+    "tStartMs": 13009,
+    "dDurationMs": 1794,
+    "segs": [ {
+      "utf8": "you're afraid you're cutting corners."
+    } ]
+  }, {
+    "tStartMs": 14803,
+    "dDurationMs": 1710,
+    "segs": [ {
+      "utf8": "You don’t use it,"
+    } ]
+  }, {
+    "tStartMs": 16513,
+    "dDurationMs": 1835,
+    "segs": [ {
+      "utf8": "and you feel you're missing out."
+    } ]
+  }, {
+    "tStartMs": 18348,
+    "dDurationMs": 2169,
+    "segs": [ {
+      "utf8": "You're anxious, you get dismissed."
+    } ]
+  }, {
+    "tStartMs": 20559,
+    "dDurationMs": 2711,
+    "segs": [ {
+      "utf8": "You're optimistic, you get side-eye."
+    } ]
+  }, {
+    "tStartMs": 23937,
+    "dDurationMs": 2085,
+    "segs": [ {
+      "utf8": "Everything is just a little bit off."
+    } ]
+  }, {
+    "tStartMs": 26690,
+    "dDurationMs": 2586,
+    "segs": [ {
+      "utf8": "I've been advising executives\nand board leaders"
+    } ]
+  }, {
+    "tStartMs": 29317,
+    "dDurationMs": 1669,
+    "segs": [ {
+      "utf8": "for the last several years"
+    } ]
+  }, {
+    "tStartMs": 31027,
+    "dDurationMs": 2795,
+    "segs": [ {
+      "utf8": "on how to integrate AI into work."
+    } ]
+  }, {
+    "tStartMs": 33822,
+    "dDurationMs": 3170,
+    "segs": [ {
+      "utf8": "Sitting in room after room,\ncompany after company,"
+    } ]
+  }, {
+    "tStartMs": 36992,
+    "dDurationMs": 2335,
+    "segs": [ {
+      "utf8": "I can tell you, it's not just you."
+    } ]
+  }, {
+    "tStartMs": 39786,
+    "dDurationMs": 1919,
+    "segs": [ {
+      "utf8": "This confusing feeling --"
+    } ]
+  }, {
+    "tStartMs": 41746,
+    "dDurationMs": 2169,
+    "segs": [ {
+      "utf8": "it's a symptom of something bigger."
+    } ]
+  }, {
+    "tStartMs": 44332,
+    "dDurationMs": 2461,
+    "segs": [ {
+      "utf8": "AI is already redesigning work."
+    } ]
+  }, {
+    "tStartMs": 47711,
+    "dDurationMs": 1543,
+    "segs": [ {
+      "utf8": "Leadership teams --"
+    } ]
+  }, {
+    "tStartMs": 49296,
+    "dDurationMs": 2460,
+    "segs": [ {
+      "utf8": "they’re either frantic or frozen:"
+    } ]
+  }, {
+    "tStartMs": 51756,
+    "dDurationMs": 5089,
+    "segs": [ {
+      "utf8": "spinning up too much change all at once\nin an uncoordinated way,"
+    } ]
+  }, {
+    "tStartMs": 56845,
+    "dDurationMs": 5297,
+    "segs": [ {
+      "utf8": "or letting all of us do individual DIY"
+    } ]
+  }, {
+    "tStartMs": 62142,
+    "dDurationMs": 2085,
+    "segs": [ {
+      "utf8": "of our own job redesign."
+    } ]
+  }, {
+    "tStartMs": 64269,
+    "dDurationMs": 2461,
+    "segs": [ {
+      "utf8": "This person-by-person job redesign"
+    } ]
+  }, {
+    "tStartMs": 66771,
+    "dDurationMs": 2670,
+    "segs": [ {
+      "utf8": "can create individual productivity,"
+    } ]
+  }, {
+    "tStartMs": 69482,
+    "dDurationMs": 1669,
+    "segs": [ {
+      "utf8": "but it doesn't scale."
+    } ]
+  }, {
+    "tStartMs": 71818,
+    "dDurationMs": 1502,
+    "segs": [ {
+      "utf8": "Let me give you an example."
+    } ]
+  }, {
+    "tStartMs": 73903,
+    "dDurationMs": 4463,
+    "segs": [ {
+      "utf8": "One well-seasoned manager\nI spoke to recently said,"
+    } ]
+  }, {
+    "tStartMs": 78408,
+    "dDurationMs": 2794,
+    "segs": [ {
+      "utf8": "\"My team is producing 10x more output,"
+    } ]
+  }, {
+    "tStartMs": 81202,
+    "dDurationMs": 1710,
+    "segs": [ {
+      "utf8": "10x faster,"
+    } ]
+  }, {
+    "tStartMs": 82954,
+    "dDurationMs": 2503,
+    "segs": [ {
+      "utf8": "yet my job feels 20x harder.\""
+    } ]
+  }, {
+    "tStartMs": 85457,
+    "dDurationMs": 3920,
+    "segs": [ {
+      "utf8": "This manager felt she was more lonely --\nnot more collaborative."
+    } ]
+  }, {
+    "tStartMs": 90045,
+    "dDurationMs": 2502,
+    "segs": [ {
+      "utf8": "The output sometimes was better,"
+    } ]
+  }, {
+    "tStartMs": 92547,
+    "dDurationMs": 1668,
+    "segs": [ {
+      "utf8": "sometimes was worse."
+    } ]
+  }, {
+    "tStartMs": 94841,
+    "dDurationMs": 1919,
+    "segs": [ {
+      "utf8": "I talked to lots of managers."
+    } ]
+  }, {
+    "tStartMs": 96801,
+    "dDurationMs": 2837,
+    "segs": [ {
+      "utf8": "It wasn't just this one manager."
+    } ]
+  }, {
+    "tStartMs": 100305,
+    "dDurationMs": 1668,
+    "segs": [ {
+      "utf8": "Lots of people feel this way."
+    } ]
+  }, {
+    "tStartMs": 102599,
+    "dDurationMs": 2169,
+    "segs": [ {
+      "utf8": "My key message to you:"
+    } ]
+  }, {
+    "tStartMs": 104768,
+    "dDurationMs": 4921,
+    "segs": [ {
+      "utf8": "AI will dramatically reshape more\nthan half of jobs in the coming years."
+    } ]
+  }, {
+    "tStartMs": 110565,
+    "dDurationMs": 4046,
+    "segs": [ {
+      "utf8": "So this was never a question\nof whether we redesigned work."
+    } ]
+  }, {
+    "tStartMs": 115195,
+    "dDurationMs": 2752,
+    "segs": [ {
+      "utf8": "This was always a question of how:"
+    } ]
+  }, {
+    "tStartMs": 117947,
+    "dDurationMs": 2294,
+    "segs": [ {
+      "utf8": "how we lead through that redesign."
+    } ]
+  }, {
+    "tStartMs": 120617,
+    "dDurationMs": 2753,
+    "segs": [ {
+      "utf8": "I'm going to take you\nthrough three areas today"
+    } ]
+  }, {
+    "tStartMs": 123411,
+    "dDurationMs": 4255,
+    "segs": [ {
+      "utf8": "where I feel we particularly need\nleadership in the redesign."
+    } ]
+  }, {
+    "tStartMs": 127707,
+    "dDurationMs": 3462,
+    "segs": [ {
+      "utf8": "I'll walk through some examples\nof how we might address this:"
+    } ]
+  }, {
+    "tStartMs": 131211,
+    "dDurationMs": 1960,
+    "segs": [ {
+      "utf8": "attention,"
+    } ]
+  }, {
+    "tStartMs": 133171,
+    "dDurationMs": 1376,
+    "segs": [ {
+      "utf8": "accountability,"
+    } ]
+  }, {
+    "tStartMs": 134589,
+    "dDurationMs": 1168,
+    "segs": [ {
+      "utf8": "apprenticeship."
+    } ]
+  }, {
+    "tStartMs": 135799,
+    "dDurationMs": 1710,
+    "segs": [ {
+      "utf8": "First, attention."
+    } ]
+  }, {
+    "tStartMs": 138259,
+    "dDurationMs": 4171,
+    "segs": [ {
+      "utf8": "My colleagues and I have been studying\nthe experience of working with AI."
+    } ]
+  }, {
+    "tStartMs": 143098,
+    "dDurationMs": 2627,
+    "segs": [ {
+      "utf8": "One senior engineering manager said,"
+    } ]
+  }, {
+    "tStartMs": 145767,
+    "dDurationMs": 3295,
+    "segs": [ {
+      "utf8": "\"It's like having a dozen\nbrowser tabs open in my head,"
+    } ]
+  }, {
+    "tStartMs": 149104,
+    "dDurationMs": 1543,
+    "segs": [ {
+      "utf8": "all fighting for attention."
+    } ]
+  }, {
+    "tStartMs": 151064,
+    "dDurationMs": 4254,
+    "segs": [ {
+      "utf8": "I was working harder to manage the tools\nthan to solve the problem.\""
+    } ]
+  }, {
+    "tStartMs": 155360,
+    "dDurationMs": 1543,
+    "segs": [ {
+      "utf8": "This is brain fry."
+    } ]
+  }, {
+    "tStartMs": 157612,
+    "dDurationMs": 2377,
+    "segs": [ {
+      "utf8": "Not burnout -- something different."
+    } ]
+  }, {
+    "tStartMs": 159989,
+    "dDurationMs": 3754,
+    "segs": [ {
+      "utf8": "It results from the acute\noversight of AI tools."
+    } ]
+  }, {
+    "tStartMs": 164160,
+    "dDurationMs": 3712,
+    "segs": [ {
+      "utf8": "It’s mental fog, slower\ndecision-making, more errors."
+    } ]
+  }, {
+    "tStartMs": 168373,
+    "dDurationMs": 5380,
+    "segs": [ {
+      "utf8": "Workers who experience brain fry\nreport 39 percent more major errors."
+    } ]
+  }, {
+    "tStartMs": 174170,
+    "dDurationMs": 3087,
+    "segs": [ {
+      "utf8": "They are also 39 percent more likely"
+    } ]
+  }, {
+    "tStartMs": 177298,
+    "dDurationMs": 1669,
+    "segs": [ {
+      "utf8": "to intend to leave."
+    } ]
+  }, {
+    "tStartMs": 179008,
+    "dDurationMs": 4171,
+    "segs": [ {
+      "utf8": "Your most active AI users\nare at risk of walking out."
+    } ]
+  }, {
+    "tStartMs": 183221,
+    "dDurationMs": 1919,
+    "segs": [ {
+      "utf8": "No one set out to create brain fry."
+    } ]
+  }, {
+    "tStartMs": 186224,
+    "dDurationMs": 3879,
+    "segs": [ {
+      "utf8": "It happened because we piled\ntool on top of tool"
+    } ]
+  }, {
+    "tStartMs": 190145,
+    "dDurationMs": 1918,
+    "segs": [ {
+      "utf8": "on existing workflows"
+    } ]
+  }, {
+    "tStartMs": 192063,
+    "dDurationMs": 3545,
+    "segs": [ {
+      "utf8": "without removing work\nor thinking about it as a team."
+    } ]
+  }, {
+    "tStartMs": 195650,
+    "dDurationMs": 4213,
+    "segs": [ {
+      "utf8": "The work we added was often\ncognitively more demanding."
+    } ]
+  }, {
+    "tStartMs": 201114,
+    "dDurationMs": 1627,
+    "segs": [ {
+      "utf8": "So what do we do about it?"
+    } ]
+  }, {
+    "tStartMs": 203575,
+    "dDurationMs": 5714,
+    "segs": [ {
+      "utf8": "We need to redesign work and workflows\nas teams with outcomes in mind."
+    } ]
+  }, {
+    "tStartMs": 209289,
+    "dDurationMs": 1751,
+    "segs": [ {
+      "utf8": "We need to engage managers."
+    } ]
+  }, {
+    "tStartMs": 211624,
+    "dDurationMs": 3170,
+    "segs": [ {
+      "utf8": "I know managers already\nhave a lot on their plate,"
+    } ]
+  }, {
+    "tStartMs": 214836,
+    "dDurationMs": 4671,
+    "segs": [ {
+      "utf8": "but when you have managers answering\nquestions about AI for employees,"
+    } ]
+  }, {
+    "tStartMs": 219507,
+    "dDurationMs": 3087,
+    "segs": [ {
+      "utf8": "mental fatigue scores\nare 15 percent lower."
+    } ]
+  }, {
+    "tStartMs": 222594,
+    "dDurationMs": 5213,
+    "segs": [ {
+      "utf8": "One company thought through this\nand started to redesign job descriptions,"
+    } ]
+  }, {
+    "tStartMs": 227807,
+    "dDurationMs": 2419,
+    "segs": [ {
+      "utf8": "naming the more strategic work."
+    } ]
+  }, {
+    "tStartMs": 230226,
+    "dDurationMs": 3087,
+    "segs": [ {
+      "utf8": "They took out handoffs\nthat were no longer needed."
+    } ]
+  }, {
+    "tStartMs": 234272,
+    "dDurationMs": 2377,
+    "segs": [ {
+      "utf8": "They created a broad upskilling plan."
+    } ]
+  }, {
+    "tStartMs": 237317,
+    "dDurationMs": 2377,
+    "segs": [ {
+      "utf8": "All of this was done in concert --"
+    } ]
+  }, {
+    "tStartMs": 239694,
+    "dDurationMs": 2294,
+    "segs": [ {
+      "utf8": "not individually one by one."
+    } ]
+  }, {
+    "tStartMs": 242614,
+    "dDurationMs": 2669,
+    "segs": [ {
+      "utf8": "Second, accountability."
+    } ]
+  }, {
+    "tStartMs": 245825,
+    "dDurationMs": 3128,
+    "segs": [ {
+      "utf8": "Companies are putting\nAI agents on org charts."
+    } ]
+  }, {
+    "tStartMs": 248953,
+    "dDurationMs": 2753,
+    "segs": [ {
+      "utf8": "They're giving them names, job titles."
+    } ]
+  }, {
+    "tStartMs": 252540,
+    "dDurationMs": 1168,
+    "segs": [ {
+      "utf8": "We were curious."
+    } ]
+  }, {
+    "tStartMs": 253708,
+    "dDurationMs": 4046,
+    "segs": [ {
+      "utf8": "We ran an experiment:\nsame document, same errors."
+    } ]
+  }, {
+    "tStartMs": 258087,
+    "dDurationMs": 4422,
+    "segs": [ {
+      "utf8": "Only difference:\nwho we said the drafter was."
+    } ]
+  }, {
+    "tStartMs": 262509,
+    "dDurationMs": 2252,
+    "segs": [ {
+      "utf8": "In one group, an AI tool --"
+    } ]
+  }, {
+    "tStartMs": 264803,
+    "dDurationMs": 3128,
+    "segs": [ {
+      "utf8": "in one group, an AI “employee” --"
+    } ]
+  }, {
+    "tStartMs": 267972,
+    "dDurationMs": 2545,
+    "segs": [ {
+      "utf8": "in the third group, an actual employee."
+    } ]
+  }, {
+    "tStartMs": 271017,
+    "dDurationMs": 3587,
+    "segs": [ {
+      "utf8": "For managers who were already\nfamiliar with the concept"
+    } ]
+  }, {
+    "tStartMs": 274646,
+    "dDurationMs": 2836,
+    "segs": [ {
+      "utf8": "of AI agents on org charts,"
+    } ]
+  }, {
+    "tStartMs": 277482,
+    "dDurationMs": 3879,
+    "segs": [ {
+      "utf8": "personal accountability fell\nby nine percentage points"
+    } ]
+  }, {
+    "tStartMs": 281361,
+    "dDurationMs": 4337,
+    "segs": [ {
+      "utf8": "when they reviewed work\ndone by an AI \"employee.\""
+    } ]
+  }, {
+    "tStartMs": 286533,
+    "dDurationMs": 3169,
+    "segs": [ {
+      "utf8": "They found 18 percent fewer errors."
+    } ]
+  }, {
+    "tStartMs": 290119,
+    "dDurationMs": 2753,
+    "segs": [ {
+      "utf8": "Escalations were up by 44 percent."
+    } ]
+  }, {
+    "tStartMs": 293873,
+    "dDurationMs": 2628,
+    "segs": [ {
+      "utf8": "Effectively, they\nscrutinized the work less,"
+    } ]
+  }, {
+    "tStartMs": 296501,
+    "dDurationMs": 1960,
+    "segs": [ {
+      "utf8": "found fewer errors"
+    } ]
+  }, {
+    "tStartMs": 298503,
+    "dDurationMs": 2794,
+    "segs": [ {
+      "utf8": "and gave their job to someone\nelse more frequently."
+    } ]
+  }, {
+    "tStartMs": 301714,
+    "dDurationMs": 2878,
+    "segs": [ {
+      "utf8": "One company in our study\neven named their AI."
+    } ]
+  }, {
+    "tStartMs": 305009,
+    "dDurationMs": 1502,
+    "segs": [ {
+      "utf8": "Let's just call it Bob."
+    } ]
+  }, {
+    "tStartMs": 307929,
+    "dDurationMs": 3879,
+    "segs": [ {
+      "utf8": "When mistakes happened,\nBob made the mistake."
+    } ]
+  }, {
+    "tStartMs": 312517,
+    "dDurationMs": 2586,
+    "segs": [ {
+      "utf8": "This has a real organizational cost."
+    } ]
+  }, {
+    "tStartMs": 316354,
+    "dDurationMs": 3170,
+    "segs": [ {
+      "utf8": "Leaders, we didn't mean\nto rewire accountability."
+    } ]
+  }, {
+    "tStartMs": 319983,
+    "dDurationMs": 4087,
+    "segs": [ {
+      "utf8": "We thought putting AI agents on org charts\nwould make it more familiar."
+    } ]
+  }, {
+    "tStartMs": 324821,
+    "dDurationMs": 4421,
+    "segs": [ {
+      "utf8": "That small choice impacted\nthe amount of accountability"
+    } ]
+  }, {
+    "tStartMs": 329284,
+    "dDurationMs": 3211,
+    "segs": [ {
+      "utf8": "that was felt by those reviewing work."
+    } ]
+  }, {
+    "tStartMs": 333538,
+    "dDurationMs": 3837,
+    "segs": [ {
+      "utf8": "To overcome this, agentic systems\nneed a human overseer."
+    } ]
+  }, {
+    "tStartMs": 337917,
+    "dDurationMs": 2503,
+    "segs": [ {
+      "utf8": "We need a person\nwith clear decision rights"
+    } ]
+  }, {
+    "tStartMs": 340461,
+    "dDurationMs": 1460,
+    "segs": [ {
+      "utf8": "and [an] escalation path"
+    } ]
+  }, {
+    "tStartMs": 341963,
+    "dDurationMs": 3295,
+    "segs": [ {
+      "utf8": "and a career consequence\nif something goes wrong."
+    } ]
+  }, {
+    "tStartMs": 345300,
+    "dDurationMs": 3920,
+    "segs": [ {
+      "utf8": "We also need training for employees\non how to review AI content."
+    } ]
+  }, {
+    "tStartMs": 350013,
+    "dDurationMs": 3253,
+    "segs": [ {
+      "utf8": "Do this before you name your AI."
+    } ]
+  }, {
+    "tStartMs": 353850,
+    "dDurationMs": 2294,
+    "segs": [ {
+      "utf8": "Third, apprenticeship."
+    } ]
+  }, {
+    "tStartMs": 356936,
+    "dDurationMs": 2544,
+    "segs": [ {
+      "utf8": "This is the one I think the most about."
+    } ]
+  }, {
+    "tStartMs": 360773,
+    "dDurationMs": 2044,
+    "segs": [ {
+      "utf8": "The entry-level work,"
+    } ]
+  }, {
+    "tStartMs": 362817,
+    "dDurationMs": 4213,
+    "segs": [ {
+      "utf8": "the drafting, analysis,\nfirst cuts, research,"
+    } ]
+  }, {
+    "tStartMs": 367071,
+    "dDurationMs": 4880,
+    "segs": [ {
+      "utf8": "increasingly, that can be done\nby AI, at least somewhat."
+    } ]
+  }, {
+    "tStartMs": 372410,
+    "dDurationMs": 2544,
+    "segs": [ {
+      "utf8": "This work was how people learned."
+    } ]
+  }, {
+    "tStartMs": 374954,
+    "dDurationMs": 3921,
+    "segs": [ {
+      "utf8": "It was the at-bats that we all needed\nearly in our careers."
+    } ]
+  }, {
+    "tStartMs": 378917,
+    "dDurationMs": 5296,
+    "segs": [ {
+      "utf8": "Our research shows when juniors use AI\nfor stretch assignments,"
+    } ]
+  }, {
+    "tStartMs": 384255,
+    "dDurationMs": 2252,
+    "segs": [ {
+      "utf8": "they're able to produce good output."
+    } ]
+  }, {
+    "tStartMs": 387425,
+    "dDurationMs": 4338,
+    "segs": [ {
+      "utf8": "However, without expert support,"
+    } ]
+  }, {
+    "tStartMs": 391763,
+    "dDurationMs": 2252,
+    "segs": [ {
+      "utf8": "they don't build the judgment underneath."
+    } ]
+  }, {
+    "tStartMs": 394849,
+    "dDurationMs": 2753,
+    "segs": [ {
+      "utf8": "It's output without learning."
+    } ]
+  }, {
+    "tStartMs": 398227,
+    "dDurationMs": 2461,
+    "segs": [ {
+      "utf8": "I get asked this question every week"
+    } ]
+  }, {
+    "tStartMs": 400730,
+    "dDurationMs": 2836,
+    "segs": [ {
+      "utf8": "at least five times\nfrom C-level executives:"
+    } ]
+  }, {
+    "tStartMs": 404067,
+    "dDurationMs": 3670,
+    "segs": [ {
+      "utf8": "How do I build\ntalent in the age of AI?"
+    } ]
+  }, {
+    "tStartMs": 408071,
+    "dDurationMs": 3461,
+    "segs": [ {
+      "utf8": "Companies that are tackling this\nare rewriting job descriptions"
+    } ]
+  }, {
+    "tStartMs": 411532,
+    "dDurationMs": 3546,
+    "segs": [ {
+      "utf8": "to make them more rotational,\nmore project-based."
+    } ]
+  }, {
+    "tStartMs": 415078,
+    "dDurationMs": 3169,
+    "segs": [ {
+      "utf8": "They're pairing juniors\nwith senior expert talent."
+    } ]
+  }, {
+    "tStartMs": 418748,
+    "dDurationMs": 4671,
+    "segs": [ {
+      "utf8": "They're even leaning on the natural\nAI fluency of more junior talent"
+    } ]
+  }, {
+    "tStartMs": 423461,
+    "dDurationMs": 5172,
+    "segs": [ {
+      "utf8": "and putting them forth in the organization\nas a forward-deployed \"AI enabler.\""
+    } ]
+  }, {
+    "tStartMs": 429217,
+    "dDurationMs": 2085,
+    "segs": [ {
+      "utf8": "Even more importantly,"
+    } ]
+  }, {
+    "tStartMs": 431344,
+    "dDurationMs": 4796,
+    "segs": [ {
+      "utf8": "they're taking the time to rewrite\nmanager and leadership competencies."
+    } ]
+  }, {
+    "tStartMs": 436641,
+    "dDurationMs": 1835,
+    "segs": [ {
+      "utf8": "They're including coaching,"
+    } ]
+  }, {
+    "tStartMs": 438476,
+    "dDurationMs": 4087,
+    "segs": [ {
+      "utf8": "upskilling on AI, rewiring work as a team."
+    } ]
+  }, {
+    "tStartMs": 442605,
+    "dDurationMs": 2211,
+    "segs": [ {
+      "utf8": "Perhaps this is our opportunity"
+    } ]
+  }, {
+    "tStartMs": 444857,
+    "dDurationMs": 4755,
+    "segs": [ {
+      "utf8": "to invest in the development-focused\nmanagers we've always said we wanted."
+    } ]
+  }, {
+    "tStartMs": 450071,
+    "dDurationMs": 3545,
+    "segs": [ {
+      "utf8": "Attention, accountability, apprenticeship."
+    } ]
+  }, {
+    "tStartMs": 454117,
+    "dDurationMs": 1793,
+    "segs": [ {
+      "utf8": "These are three areas"
+    } ]
+  }, {
+    "tStartMs": 455952,
+    "dDurationMs": 3045,
+    "segs": [ {
+      "utf8": "where the work redesign is happening to us"
+    } ]
+  }, {
+    "tStartMs": 459038,
+    "dDurationMs": 2294,
+    "segs": [ {
+      "utf8": "instead of being led by us --"
+    } ]
+  }, {
+    "tStartMs": 461374,
+    "dDurationMs": 1793,
+    "segs": [ {
+      "utf8": "if we're not careful."
+    } ]
+  }, {
+    "tStartMs": 463209,
+    "dDurationMs": 2377,
+    "segs": [ {
+      "utf8": "The core work of a leader right now"
+    } ]
+  }, {
+    "tStartMs": 465628,
+    "dDurationMs": 3545,
+    "segs": [ {
+      "utf8": "is to optimize this work\nwith good outcomes in mind"
+    } ]
+  }, {
+    "tStartMs": 469215,
+    "dDurationMs": 3212,
+    "segs": [ {
+      "utf8": "and the best of human\nand machine intelligence."
+    } ]
+  }, {
+    "tStartMs": 472969,
+    "dDurationMs": 2502,
+    "segs": [ {
+      "utf8": "Companies that are getting\nthe most from AI --"
+    } ]
+  }, {
+    "tStartMs": 475513,
+    "dDurationMs": 1960,
+    "segs": [ {
+      "utf8": "they’re already doing this."
+    } ]
+  }, {
+    "tStartMs": 477473,
+    "dDurationMs": 2711,
+    "segs": [ {
+      "utf8": "They are 12 times more\nlikely to have executives"
+    } ]
+  }, {
+    "tStartMs": 480184,
+    "dDurationMs": 2253,
+    "segs": [ {
+      "utf8": "and leadership teams engaged with AI."
+    } ]
+  }, {
+    "tStartMs": 482812,
+    "dDurationMs": 1668,
+    "segs": [ {
+      "utf8": "They’re four times more likely"
+    } ]
+  }, {
+    "tStartMs": 484480,
+    "dDurationMs": 3504,
+    "segs": [ {
+      "utf8": "to dedicate time to\nand structure AI learning."
+    } ]
+  }, {
+    "tStartMs": 488818,
+    "dDurationMs": 4004,
+    "segs": [ {
+      "utf8": "They are two and a half times more likely\nto reshape workflows."
+    } ]
+  }, {
+    "tStartMs": 492864,
+    "dDurationMs": 3295,
+    "segs": [ {
+      "utf8": "Those conflicting feelings\nI mentioned at the beginning,"
+    } ]
+  }, {
+    "tStartMs": 496200,
+    "dDurationMs": 3921,
+    "segs": [ {
+      "utf8": "the shame, exposure,\nfear of missing out --"
+    } ]
+  }, {
+    "tStartMs": 500955,
+    "dDurationMs": 1835,
+    "segs": [ {
+      "utf8": "it doesn’t have to feel that way."
+    } ]
+  }, {
+    "tStartMs": 503332,
+    "dDurationMs": 3546,
+    "segs": [ {
+      "utf8": "It's what it feels like to be inside\nof this work transition."
+    } ]
+  }, {
+    "tStartMs": 507837,
+    "dDurationMs": 2961,
+    "segs": [ {
+      "utf8": "We need leaders to name what's changing."
+    } ]
+  }, {
+    "tStartMs": 511507,
+    "dDurationMs": 5297,
+    "segs": [ {
+      "utf8": "We need leaders to creatively\nproblem-solve these types of challenges,"
+    } ]
+  }, {
+    "tStartMs": 516804,
+    "dDurationMs": 2628,
+    "segs": [ {
+      "utf8": "to be thinking of them very actively."
+    } ]
+  }, {
+    "tStartMs": 519432,
+    "dDurationMs": 1543,
+    "segs": [ {
+      "utf8": "And the question of AI,"
+    } ]
+  }, {
+    "tStartMs": 521017,
+    "dDurationMs": 2252,
+    "segs": [ {
+      "utf8": "this conversation about AI"
+    } ]
+  }, {
+    "tStartMs": 523269,
+    "dDurationMs": 2628,
+    "segs": [ {
+      "utf8": "that we've been having\nover the last several years,"
+    } ]
+  }, {
+    "tStartMs": 525938,
+    "dDurationMs": 3379,
+    "segs": [ {
+      "utf8": "which has been predominantly\nabout the technology,"
+    } ]
+  }, {
+    "tStartMs": 529317,
+    "dDurationMs": 2043,
+    "segs": [ {
+      "utf8": "can finally become"
+    } ]
+  }, {
+    "tStartMs": 531360,
+    "dDurationMs": 2670,
+    "segs": [ {
+      "utf8": "what we always knew it was going to be:"
+    } ]
+  }, {
+    "tStartMs": 534030,
+    "dDurationMs": 4212,
+    "segs": [ {
+      "utf8": "a conversation about the humans,\nthe change and [the] leadership."
+    } ]
+  }, {
+    "tStartMs": 539494,
+    "dDurationMs": 1251,
+    "segs": [ {
+      "utf8": "Thank you."
+    } ]
+  } ]
+}

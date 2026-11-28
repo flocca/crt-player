@@ -107,3 +107,8 @@ def test_youtube_env_vars_have_defaults(monkeypatch):
 def test_preview_filename_derives_from_encoded_name():
     from crt import config
     assert config.preview_filename("abc_pal_crop_m35-30-25-35.mp4") == "abc_pal_crop_m35-30-25-35_noaudio.mp4"
+
+
+def test_subtitle_filename_carries_video_and_track():
+    from crt import config
+    assert config.subtitle_filename("dS70nEztYws", "auto:en-orig") == "dS70nEztYws_subs_auto-en-orig.json3"

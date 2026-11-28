@@ -39,8 +39,8 @@ SHUTDOWN_DELETE_TIMEOUT_S = 5.0
 def cleanup_temp_files(library: LibraryStore) -> None:
     """Remove cache files older than FILE_TTL_HOURS that no library item uses.
 
-    Files of videos still in the library are kept however old they are
-    (issue #16): deleting them made every restart re-download and re-encode
+    Files of videos still in the library, subtitle texts included, are kept
+    however old they are (issue #16): deleting them made every restart re-download and re-encode
     the whole playlist. A video leaving the playlist has its files deleted by
     the sync; this TTL only catches the orphans that slipped through.
     """
@@ -49,6 +49,7 @@ def cleanup_temp_files(library: LibraryStore) -> None:
     if not os.path.isdir(config.TEMP_DIR):
         return
     in_use: set[str] = set()
+    subtitle_prefixes: list[str] = []
     for item in library.items:
         if item.filename:
             in_use.add(item.filename)
@@ -57,11 +58,12 @@ def cleanup_temp_files(library: LibraryStore) -> None:
             canonical = config.cached_encoded_filename(item.video_id)
             in_use.add(canonical)
             in_use.add(config.preview_filename(canonical))
+            subtitle_prefixes.append(f"{item.video_id}{config.SUBTITLE_INFIX}")
         if item.downloaded_path:
             in_use.add(os.path.basename(item.downloaded_path))
     cutoff = time.time() - config.FILE_TTL_HOURS * 3600
     for fname in os.listdir(config.TEMP_DIR):
-        if fname in in_use:
+        if fname in in_use or fname.startswith(tuple(subtitle_prefixes)):
             continue
         fpath = os.path.join(config.TEMP_DIR, fname)
         if os.path.isfile(fpath) and os.path.getmtime(fpath) < cutoff:
@@ -191,6 +193,8 @@ async def main_async() -> None:
         asyncio.create_task(pipeline.backfill_previews(), name="preview_backfill"),
         # One-shot: durations of items cached before the field existed.
         asyncio.create_task(pipeline.backfill_durations(), name="duration_backfill"),
+        # One-shot: subtitle track lists of items cached before the field existed.
+        asyncio.create_task(pipeline.backfill_subtitle_tracks(), name="subtitle_tracks_backfill"),
         asyncio.create_task(
             player.watch_idle(config.RECEIVER_IDLE_CLOSE_S), name="player_idle_close",
         ),

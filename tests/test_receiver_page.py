@@ -4,9 +4,17 @@ import re
 PAGE = pathlib.Path(__file__).parent.parent / "crt" / "receiver_page" / "index.html"
 
 
+def test_page_draws_the_track_list():
+    src = PAGE.read_text()
+    assert "SOTTOTITOLI" in src and "Su/Giù = scegli" in src
+    assert re.search(r"subtitles:\s*C\.white", src)   # command colour, shared with Spegni
+    assert "v.tracks" in src
+    assert "Cerco i sottotitoli…" in src
+
+
 def test_page_handles_every_message_type():
     src = PAGE.read_text()
-    for t in ("config", "load", "play", "pause", "seek", "blank", "screen", "calibration"):
+    for t in ("config", "load", "play", "pause", "seek", "blank", "screen", "calibration", "subtitles"):
         assert re.search(rf"['\"]{t}['\"]", src), t
     # The old ring menu is gone: the daemon no longer sends it.
     assert not re.search(r"['\"]menu['\"]", src)
@@ -198,3 +206,25 @@ def test_command_row_marks_its_cut_sides_with_an_ellipsis():
     assert 'if (first > 0) { segs.push(seg("…")); }' in line
     assert "if (used <= COLS) { return segs; }" in line
     assert "room = COLS - 1" in line
+
+
+def test_page_handles_the_subtitles_message():
+    src = PAGE.read_text()
+    assert re.search(r"case ['\"]subtitles['\"]", src)
+
+
+def test_subtitle_overlay_keeps_the_measures_chosen_on_the_tv():
+    src = PAGE.read_text()
+    assert "SUB_COLS = 32" in src                 # 25% larger than the 40-column grid
+    assert "rgba(0, 0, 0, .5)" in src             # black box at 50%
+    assert 'id="subs"' in src and "#subs .stretch" in src
+
+
+def test_subtitle_text_is_never_injected_as_html():
+    src = PAGE.read_text()
+    assert "innerHTML" not in src
+
+
+def test_subtitle_overlay_follows_the_calibration_margins():
+    src = PAGE.read_text()
+    assert re.search(r"subsEl\.style\.padding\s*=\s*screenEl\.style\.padding", src)
