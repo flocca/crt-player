@@ -43,6 +43,22 @@
   }
   #ttx { font-family: "Bedstead", monospace; white-space: pre; }
   #ttx .tl { display: block; overflow: hidden; }
+  /* Subtitles: over the playing video only, inside the calibration margins,
+     on the bottom edge. Never display: none (fitSubs measures its box). */
+  #subs {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 1;
+    box-sizing: border-box; pointer-events: none;
+  }
+  #subs .box { position: relative; width: 100%; height: 100%; }
+  #subs .stretch {
+    position: relative; width: 75%; height: 100%;
+    transform: scaleX(1.3333); transform-origin: left top;
+  }
+  #subtext {
+    position: absolute; left: 0; right: 0; bottom: 0; text-align: center;
+    font-family: "Bedstead", monospace; white-space: pre; color: #f0f0f0;
+  }
+  #subtext span { display: inline-block; background: rgba(0, 0, 0, .5); padding: 0 1ch; }
   body.night #veil { opacity: .9; }
   body.night #ttx .tl { visibility: hidden; }
   body.night #ttx .tl.head { visibility: visible; opacity: .35; }
@@ -50,6 +66,7 @@
 </head>
 <body>
 <video id="main" playsinline></video>
+<div id="subs"><div class="box"><div class="stretch" id="substretch"><div id="subtext"></div></div></div></div>
 <video id="preview" muted playsinline></video>
 <canvas id="snow" width="160" height="90" class="hidden"></canvas>
 <div id="veil" class="hidden"></div>
@@ -542,6 +559,8 @@
     screenEl.style.padding =
       top + "px " + right + "px " + bottom + "px calc(1.5% + " + left + "px)";
     fitGrid();
+    subsEl.style.padding = screenEl.style.padding;
+    fitSubs();
   }
 
   // Priming: a video loaded and paused at once may never draw its frame on
@@ -701,6 +720,140 @@
     if (p && p.catch) { p.catch(function () {}); }
   }
 
+  // ─── Subtitles ─────────────────────────────────────────────────
+  // The daemon sends subtitles{src, url, notice} after every load: the cues
+  // of the chosen track (fetched from url, null when off) belong to the
+  // video file src and are drawn only while that file plays on #main, with
+  // no screen and no calibration over it. A notice ("Sottotitoli: …") shows
+  // for SUB_NOTICE_MS in place of a cue; a cue that starts replaces it.
+
+  var SUB_COLS = 32;  // 25% larger than the 40-column grid (chosen on the TV)
+  var SUB_TICK_MS = 100, SUB_NOTICE_MS = 2000;
+  var subsEl = document.getElementById("subs");
+  var subStretch = document.getElementById("substretch");
+  var subText = document.getElementById("subtext");
+  var subs = { src: null, url: null, cues: null, fetching: null, notice: null, noticeUntil: 0 };
+  var subsShown = "";  // what #subtext holds now: "" nothing, "c<i>" a cue, "n<text>" the notice
+  var subsTimer = null;
+
+  // Sized like fitGrid's grid, then larger by COLS / SUB_COLS; no letter
+  // spacing, so a line is as wide as its text.
+  function fitSubs() {
+    var probe = document.createElement("span");
+    probe.textContent = repeat("M", COLS);
+    probe.style.fontSize = "100px";
+    probe.style.fontFamily = "Bedstead, monospace";
+    probe.style.whiteSpace = "pre";
+    probe.style.position = "absolute";
+    probe.style.visibility = "hidden";
+    document.body.appendChild(probe);
+    var w100 = probe.getBoundingClientRect().width;
+    document.body.removeChild(probe);
+    var width = subStretch.clientWidth, height = subStretch.clientHeight;
+    if (!w100 || !width || !height) { return; }
+    var rowH = height / ROWS, k = COLS / SUB_COLS;
+    var font = Math.min(100 * width / w100, rowH) * k;
+    subText.style.fontSize = font.toFixed(2) + "px";
+    subText.style.lineHeight = (rowH * k).toFixed(2) + "px";
+    subText.style.letterSpacing = "0px";
+  }
+  if (document.fonts && document.fonts.load) {
+    document.fonts.load("20px Bedstead").then(fitSubs, function () {});
+  }
+  window.addEventListener("resize", fitSubs);
+
+  function fetchCues(url) {
+    subs.fetching = url;
+    fetch(url)
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (cues) {
+        if (subs.fetching === url) { subs.fetching = null; }
+        // A reply for a choice that is no longer the current one is dropped.
+        if (subs.url !== url) { return; }
+        subs.cues = cues && cues.length ? cues : null;
+        updateSubsTimer();
+      }, function () {
+        if (subs.fetching === url) { subs.fetching = null; }
+      });
+  }
+
+  function subtitles(msg) {
+    subs.src = msg.src || null;
+    var url = msg.url || null;
+    if (url !== subs.url) {
+      subs.url = url;
+      subs.cues = null;
+      if (url !== null) { fetchCues(url); }
+    } else if (url !== null && subs.cues === null && subs.fetching !== url) {
+      fetchCues(url);  // the last fetch failed: try again
+    }
+    if (msg.notice) {
+      subs.notice = String(msg.notice);
+      subs.noticeUntil = Date.now() + SUB_NOTICE_MS;
+    }
+    updateSubsTimer();
+    subsTick();
+  }
+
+  function noticeLive() {
+    return subs.notice !== null && Date.now() < subs.noticeUntil;
+  }
+
+  // The tick runs only while there is something to show (as the snow timer).
+  function updateSubsTimer() {
+    var needed = subs.cues !== null || noticeLive();
+    if (needed && subsTimer === null) {
+      subsTimer = setInterval(subsTick, SUB_TICK_MS);
+    } else if (!needed && subsTimer !== null) {
+      clearInterval(subsTimer);
+      subsTimer = null;
+      drawSubs("", null);
+    }
+  }
+
+  // The cue at ms (s <= ms < e), or -1. Cues are sorted and never overlap.
+  function findCue(cues, ms) {
+    var lo = 0, hi = cues.length - 1, at = -1;
+    while (lo <= hi) {
+      var mid = (lo + hi) >> 1;
+      if (cues[mid].s <= ms) { at = mid; lo = mid + 1; } else { hi = mid - 1; }
+    }
+    return at >= 0 && ms < cues[at].e ? at : -1;
+  }
+
+  function drawSubs(key, lineTexts) {
+    if (key === subsShown) { return; }
+    subsShown = key;
+    while (subText.firstChild) { subText.removeChild(subText.firstChild); }
+    (lineTexts || []).forEach(function (t) {
+      var row = document.createElement("div");
+      var span = document.createElement("span");
+      span.textContent = t;
+      row.appendChild(span);
+      subText.appendChild(row);
+    });
+  }
+
+  function subsTick() {
+    var live = noticeLive();
+    if (!live && subs.notice !== null) {
+      subs.notice = null;
+      updateSubsTimer();
+    }
+    var drawable = view === null && subs.src !== null && subs.src === currentSrc() &&
+      main.readyState >= 2 && !main.seeking && pending === null &&
+      mainStale === null && priming === null && cal.classList.contains("hidden");
+    if (!drawable) { drawSubs("", null); return; }
+    var at = subs.cues !== null ? findCue(subs.cues, main.currentTime * 1000) : -1;
+    if (at >= 0) {
+      drawSubs("c" + at, subs.cues[at].lines);
+    } else if (live) {
+      drawSubs("n" + subs.notice, [subs.notice]);
+    } else {
+      drawSubs("", null);
+    }
+  }
+
   function dispatch(msg) {
     switch (msg.type) {
       case "config": applyMargins(msg.margins); break;
@@ -726,6 +879,7 @@
       case "blank": blank(); break;
       case "screen": showScreen(msg.view); break;
       case "calibration": calibration(msg.url); break;
+      case "subtitles": subtitles(msg); break;
       default: break;
     }
   }

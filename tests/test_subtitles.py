@@ -196,3 +196,93 @@ def test_fetch_tracks_lists_from_extract_info(monkeypatch):
     assert seen["call"] == ("https://youtube.com/watch?v=x", False)
     assert seen["opts"]["socket_timeout"] == 10
     assert seen["opts"]["skip_download"] is True
+
+
+# ─── fetch_raw ───────────────────────────────────────────────────
+
+def _fake_ydl(monkeypatch, info, body=b""):
+    seen = {"urlopen": [], "instances": []}
+
+    class FakeResponse:
+        def read(self):
+            return body
+
+    class FakeYDL:
+        def __init__(self, opts):
+            seen["opts"] = opts
+            seen["instances"].append(self)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def extract_info(self, url, download=False):
+            seen["extract"] = (url, download)
+            return info
+
+        def urlopen(self, url):
+            seen["urlopen"].append((self, url))
+            return FakeResponse()
+
+    monkeypatch.setattr(subtitles.yt_dlp, "YoutubeDL", FakeYDL)
+    return seen
+
+
+_IT_INFO = {
+    "language": "en",
+    "subtitles": {"it": [{"ext": "vtt", "url": "v"}, {"ext": "json3", "url": "j"}]},
+    "automatic_captions": {"en-orig": [{"ext": "json3", "url": "a"}], "it": [{"ext": "json3", "url": "t"}]},
+}
+
+
+def test_fetch_raw_reads_the_json3_of_the_chosen_track(monkeypatch):
+    body = (FIX / "OEznawEZZXM_man_it.json3").read_bytes()
+    seen = _fake_ydl(monkeypatch, _IT_INFO, body)
+
+    assert subtitles.fetch_raw("https://youtube.com/watch?v=x", "man:it") == body
+    assert seen["extract"] == ("https://youtube.com/watch?v=x", False)
+    # One session: the signed URL is read by the instance that extracted it.
+    assert seen["urlopen"] == [(seen["instances"][0], "j")]
+    assert len(seen["instances"]) == 1
+    assert seen["opts"]["socket_timeout"] == 10
+
+
+def test_fetch_raw_reads_the_original_automatic_track(monkeypatch):
+    body = (FIX / "dS70nEztYws_auto_en-orig.json3").read_bytes()
+    seen = _fake_ydl(monkeypatch, _IT_INFO, body)
+
+    assert subtitles.fetch_raw("u", "auto:en-orig") == body
+    assert [u for _, u in seen["urlopen"]] == ["a"]
+
+
+def test_fetch_raw_raises_for_a_track_that_is_gone(monkeypatch):
+    seen = _fake_ydl(monkeypatch, _IT_INFO, (FIX / "OEznawEZZXM_man_it.json3").read_bytes())
+    with pytest.raises(subtitles.SubtitleError):
+        subtitles.fetch_raw("u", "man:de")
+    assert seen["urlopen"] == []
+
+
+def test_fetch_raw_raises_for_a_track_without_json3(monkeypatch):
+    info = {"subtitles": {"it": [{"ext": "vtt", "url": "v"}]}, "automatic_captions": {}}
+    seen = _fake_ydl(monkeypatch, info, b"x")
+    with pytest.raises(subtitles.SubtitleError):
+        subtitles.fetch_raw("u", "man:it")
+    assert seen["urlopen"] == []
+
+
+@pytest.mark.parametrize("body", [b"", b"not json", b'{"events": []}'])
+def test_fetch_raw_raises_for_an_empty_body(monkeypatch, body):
+    _fake_ydl(monkeypatch, _IT_INFO, body)
+    with pytest.raises(subtitles.SubtitleError):
+        subtitles.fetch_raw("u", "man:it")
+
+
+@pytest.mark.parametrize("track_id", ["auto:it", "it", "auto:live_chat", "man:live_chat"])
+def test_fetch_raw_never_reads_a_machine_translation(monkeypatch, track_id):
+    info = dict(_IT_INFO, subtitles={"live_chat": [{"ext": "json3", "url": "c"}]})
+    seen = _fake_ydl(monkeypatch, info, (FIX / "OEznawEZZXM_man_it.json3").read_bytes())
+    with pytest.raises(subtitles.SubtitleError):
+        subtitles.fetch_raw("u", track_id)
+    assert seen["urlopen"] == []

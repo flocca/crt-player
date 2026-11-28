@@ -143,6 +143,40 @@ def fetch_tracks(url: str) -> list[dict]:
     return list_tracks(info)
 
 
+class SubtitleError(Exception):
+    """A subtitle text YouTube does not give: the track is gone, has no json3,
+    is not one we list, or its text has no cues."""
+
+
+def fetch_raw(url: str, track_id: str) -> bytes:
+    """The raw json3 text of one listed track, asked to YouTube. Blocking.
+
+    One yt-dlp session extracts the info and reads the text, because the signed
+    text URL expires. Raises SubtitleError when the track is not there or its
+    text yields no cues; network errors propagate as they are.
+    """
+    if track_id.startswith(MANUAL_PREFIX):
+        key, section = track_id[len(MANUAL_PREFIX):], "subtitles"
+    elif track_id.startswith(AUTO_PREFIX):
+        key, section = track_id[len(AUTO_PREFIX):], "automatic_captions"
+        # Only the spoken-language track: never a machine translation.
+        if not key.endswith(ORIG_SUFFIX):
+            raise SubtitleError(f"not an original automatic track: {track_id}")
+    else:
+        raise SubtitleError(f"unknown track id: {track_id}")
+    if key == "live_chat":
+        raise SubtitleError("live_chat is not a subtitle track")
+    with yt_dlp.YoutubeDL(YDL_OPTS) as ydl:
+        info = ydl.extract_info(url, download=False)
+        fmt = _json3((info.get(section) or {}).get(key))
+        if fmt is None:
+            raise SubtitleError(f"track {track_id} has no json3 text")
+        raw = ydl.urlopen(fmt["url"]).read()
+    if not cues_from_json3(raw, auto=is_auto(track_id)):
+        raise SubtitleError(f"track {track_id} has no cues")
+    return raw
+
+
 def track_name(tracks: list[dict] | None, track_id: str | None) -> str | None:
     """The display name of track_id in tracks, or None when it is not there."""
     for track in tracks or ():

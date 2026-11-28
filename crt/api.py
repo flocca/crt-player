@@ -4,8 +4,9 @@ import logging
 import os
 
 from fastapi import Body, FastAPI, HTTPException
-from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 
+from crt import subtitles
 from crt.receiver import ReceiverChannel, sse_events
 
 log = logging.getLogger(__name__)
@@ -226,6 +227,26 @@ def create_app(
             media_type="text/event-stream",
             headers={"Cache-Control": "no-cache"},
         )
+
+    # Plain def: the file read runs in the threadpool. The item is found in the
+    # library, so the id never becomes part of a path. The page adds ?t=<track>
+    # only to tell one choice from the next; the chosen track is what is served.
+    @app.get("/receiver/cues/{video_id}")
+    def receiver_cues(video_id: str):
+        item = next((i for i in library.items if i.video_id == video_id), None)
+        path = item.subtitle_path() if item is not None else None
+        if path is None:
+            raise HTTPException(404, "no subtitles")
+        track_id = item.subtitle_track
+        try:
+            with open(path, "rb") as f:
+                raw = f.read()
+        except OSError:
+            raise HTTPException(404, "no subtitles")
+        cues = subtitles.cues_from_json3(raw, auto=subtitles.is_auto(track_id))
+        if not cues:
+            raise HTTPException(404, "no subtitles")
+        return JSONResponse(cues, headers={"Cache-Control": "no-store"})
 
     # async on purpose: handle_report touches asyncio primitives and the
     # player's state, so it must run on the event loop, not in the threadpool.

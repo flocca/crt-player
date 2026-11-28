@@ -3256,3 +3256,293 @@ async def test_delete_while_playing_targets_the_loaded_video_not_the_cursor():
 
     assert r.deleted_video_id is None
     assert [i.video_id for i in library.items] == ["b"]
+
+
+
+# ---------------------------------------------------------------------
+# Subtitles: the message after every load, the lazy text download
+# ---------------------------------------------------------------------
+
+import threading  # noqa: E402
+import pathlib  # noqa: E402
+
+from crt import subtitles  # noqa: E402
+
+_IT_TEXT = (pathlib.Path(__file__).parent / "fixtures" / "subtitles" / "OEznawEZZXM_man_it.json3").read_bytes()
+_A_URL = "http://10.0.0.5:8765/media/a.mp4"
+
+
+def subs(msgs):
+    return [m for m in msgs if m["type"] == "subtitles"]
+
+
+def _blocking_fetch(result=_IT_TEXT):
+    """A fetch_subtitles fake that blocks until `release` is set, then returns
+    `result` (or raises it, when it is an exception)."""
+    started, release = threading.Event(), threading.Event()
+    calls = []
+
+    def fetch(url, track_id):
+        calls.append((url, track_id))
+        started.set()
+        release.wait(5)
+        if isinstance(result, BaseException):
+            raise result
+        return result
+
+    return fetch, calls, started, release
+
+
+async def _subtitles_done(pc):
+    await asyncio.gather(*list(pc._subtitle_tasks.values()), return_exceptions=True)
+
+
+def _sub_file(video_id, track_id):
+    return os.path.join(config.TEMP_DIR, config.subtitle_filename(video_id, track_id))
+
+
+@pytest.mark.asyncio
+async def test_cast_sends_subtitles_off_after_load():
+    library = _make_library(["a"])
+    pc, receiver, q, cc = _make_player(library)
+
+    await pc.play("a")
+
+    msgs = drain(q)
+    i = msgs.index(loads(msgs)[0])
+    assert msgs[i + 1] == {"type": "subtitles", "src": _A_URL, "url": None, "notice": None}
+    assert not pc._subtitle_tasks
+
+
+@pytest.mark.asyncio
+async def test_cast_sends_the_cues_url_when_the_text_is_cached():
+    library = _make_library(["a"])
+    library.items[0].subtitle_track = "man:it"
+    with open(_sub_file("a", "man:it"), "wb") as f:
+        f.write(_IT_TEXT)
+    fetch, calls, _, _ = _blocking_fetch()
+    pc, receiver, q, cc = _make_player(library, fetch_subtitles=fetch)
+
+    await pc.play("a")
+
+    assert subs(drain(q)) == [
+        {"type": "subtitles", "src": _A_URL, "url": "/receiver/cues/a?t=man:it", "notice": None},
+    ]
+    assert calls == [] and not pc._subtitle_tasks
+
+
+@pytest.mark.asyncio
+async def test_cast_downloads_a_missing_text_in_the_background_then_tells_the_page():
+    library = _make_library(["a"])
+    library.items[0].subtitle_track = "man:it"
+    fetch, calls, started, release = _blocking_fetch()
+    pc, receiver, q, cc = _make_player(library, fetch_subtitles=fetch)
+
+    r = _finishes_without_suspending(pc.play("a"))
+
+    assert r.did_action
+    assert subs(drain(q)) == [{"type": "subtitles", "src": _A_URL, "url": None, "notice": None}]
+    await asyncio.to_thread(started.wait, 2)
+    release.set()
+    await _subtitles_done(pc)
+    assert calls == [("u/a", "man:it")]
+    with open(_sub_file("a", "man:it"), "rb") as f:
+        assert f.read() == _IT_TEXT
+    assert subs(drain(q)) == [
+        {"type": "subtitles", "src": _A_URL, "url": "/receiver/cues/a?t=man:it", "notice": None},
+    ]
+    assert not pc._subtitle_tasks
+    assert not [n for n in os.listdir(config.TEMP_DIR) if n.endswith(".part")]
+
+
+@pytest.mark.asyncio
+async def test_two_casts_start_one_download():
+    library = _make_library(["a"])
+    library.items[0].subtitle_track = "man:it"
+    fetch, calls, started, release = _blocking_fetch()
+    pc, receiver, q, cc = _make_player(library, fetch_subtitles=fetch)
+
+    await pc.play("a")
+    await asyncio.to_thread(started.wait, 2)
+    await pc.stop()
+    await pc.play("a")
+    release.set()
+    await _subtitles_done(pc)
+
+    assert len(calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_failed_download_keeps_choice_and_status_and_shows_the_notice():
+    library = _make_library(["a"])
+    library.items[0].subtitle_track = "man:it"
+    fetch, calls, started, release = _blocking_fetch(subtitles.SubtitleError("gone"))
+    release.set()
+    pc, receiver, q, cc = _make_player(library, fetch_subtitles=fetch)
+
+    await pc.play("a")
+    await _subtitles_done(pc)
+
+    item = library.items[0]
+    assert item.subtitle_track == "man:it" and item.status == "playing"
+    assert subs(drain(q))[-1] == {
+        "type": "subtitles", "src": _A_URL, "url": None, "notice": "Sottotitoli non disponibili",
+    }
+    assert not os.path.exists(_sub_file("a", "man:it"))
+    assert not pc._subtitle_tasks
+
+
+@pytest.mark.asyncio
+async def test_a_failed_download_is_retried_at_the_next_play():
+    library = _make_library(["a"])
+    library.items[0].subtitle_track = "man:it"
+    results = [OSError("timeout"), _IT_TEXT]
+
+    def fetch(url, track_id):
+        r = results.pop(0)
+        if isinstance(r, BaseException):
+            raise r
+        return r
+
+    pc, receiver, q, cc = _make_player(library, fetch_subtitles=fetch)
+    await pc.play("a")
+    await _subtitles_done(pc)
+    await pc.stop()
+    await pc.play("a")
+    await _subtitles_done(pc)
+
+    assert results == [] and os.path.exists(_sub_file("a", "man:it"))
+    assert subs(drain(q))[-1]["url"] == "/receiver/cues/a?t=man:it"
+
+
+@pytest.mark.asyncio
+async def test_a_download_that_never_answers_gives_up(monkeypatch):
+    import crt.player_core as player_core
+    monkeypatch.setattr(player_core, "SUBTITLE_FETCH_TIMEOUT_S", 0.05)
+    library = _make_library(["a"])
+    library.items[0].subtitle_track = "man:it"
+    fetch, calls, started, release = _blocking_fetch()
+    pc, receiver, q, cc = _make_player(library, fetch_subtitles=fetch)
+
+    await pc.play("a")
+    await _subtitles_done(pc)
+    release.set()
+
+    assert subs(drain(q))[-1]["notice"] == "Sottotitoli non disponibili"
+    assert library.items[0].status == "playing"
+
+
+@pytest.mark.asyncio
+async def test_download_that_ends_after_the_video_changed_sends_nothing():
+    library = _make_library(["a", "b"])
+    library.items[0].subtitle_track = "man:it"
+    fetch, calls, started, release = _blocking_fetch()
+    pc, receiver, q, cc = _make_player(library, fetch_subtitles=fetch)
+
+    await pc.play("a")
+    await asyncio.to_thread(started.wait, 2)
+    await pc.next()
+    drain(q)
+    release.set()
+    await _subtitles_done(pc)
+
+    assert subs(drain(q)) == []
+    # The text is kept for the next time "a" plays.
+    assert os.path.exists(_sub_file("a", "man:it"))
+
+
+@pytest.mark.asyncio
+async def test_download_failure_after_the_video_changed_sends_nothing():
+    library = _make_library(["a", "b"])
+    library.items[0].subtitle_track = "man:it"
+    fetch, calls, started, release = _blocking_fetch(subtitles.SubtitleError("gone"))
+    pc, receiver, q, cc = _make_player(library, fetch_subtitles=fetch)
+
+    await pc.play("a")
+    await asyncio.to_thread(started.wait, 2)
+    await pc.next()
+    drain(q)
+    release.set()
+    await _subtitles_done(pc)
+
+    assert subs(drain(q)) == []
+
+
+@pytest.mark.asyncio
+async def test_download_that_ends_after_the_track_changed_is_not_announced():
+    library = _make_library(["a"])
+    library.items[0].subtitle_track = "man:it"
+    fetch, calls, started, release = _blocking_fetch()
+    pc, receiver, q, cc = _make_player(library, fetch_subtitles=fetch)
+
+    await pc.play("a")
+    await asyncio.to_thread(started.wait, 2)
+    library.items[0].subtitle_track = "man:en"
+    drain(q)
+    release.set()
+    await _subtitles_done(pc)
+
+    assert not [m for m in subs(drain(q)) if m["url"] and "man:it" in m["url"]]
+
+
+@pytest.mark.asyncio
+async def test_download_that_ends_after_the_video_was_deleted_leaves_no_file():
+    library = _make_library(["a", "b"])
+    library.items[0].subtitle_track = "man:it"
+    fetch, calls, started, release = _blocking_fetch()
+    pc, receiver, q, cc = _make_player(library, fetch_subtitles=fetch)
+
+    await pc.play("a")
+    await asyncio.to_thread(started.wait, 2)
+    assert await pc.delete_current() == "a"
+    await _deletions_done(pc)
+    drain(q)
+    release.set()
+    await _subtitles_done(pc)
+
+    assert not [n for n in os.listdir(config.TEMP_DIR) if n.startswith("a_subs_")]
+    assert subs(drain(q)) == []
+
+
+@pytest.mark.asyncio
+async def test_reconnect_sends_load_then_subtitles():
+    library = _make_library(["a"])
+    library.items[0].subtitle_track = "man:it"
+    with open(_sub_file("a", "man:it"), "wb") as f:
+        f.write(_IT_TEXT)
+    pc, receiver, q, cc = _make_player(library)
+    await pc.play("a")
+
+    q2 = receiver.subscribe()
+
+    msgs = [m for m in drain(q2) if m["type"] in ("load", "subtitles")]
+    assert [m["type"] for m in msgs] == ["load", "subtitles"]
+    assert msgs[1]["url"] == "/receiver/cues/a?t=man:it" and msgs[1]["src"] == msgs[0]["url"]
+
+
+@pytest.mark.asyncio
+async def test_reconnect_while_paused_sends_subtitles_before_the_screen():
+    pc, receiver, q, cc, library = await _paused_on(["a", "b"], "a", 30.0)
+    library.items[0].subtitle_track = "man:it"
+    with open(_sub_file("a", "man:it"), "wb") as f:
+        f.write(_IT_TEXT)
+
+    q2 = receiver.subscribe()
+
+    msgs = [m for m in drain(q2) if m["type"] in ("load", "subtitles", "screen")]
+    assert [m["type"] for m in msgs] == ["load", "subtitles", "screen"]
+    assert msgs[1]["url"] == "/receiver/cues/a?t=man:it"
+    assert msgs[2]["view"] is not None
+
+
+@pytest.mark.asyncio
+async def test_reconnect_during_calibration_from_pause_sends_subtitles_after_load():
+    pc, receiver, q, cc, library = await _paused_on(["a"], "a", 30.0)
+    pc.state = "calibrating"
+    pc._calibration_return = "paused"
+
+    q2 = receiver.subscribe()
+
+    msgs = [m for m in drain(q2) if m["type"] in ("load", "subtitles")]
+    assert [m["type"] for m in msgs] == ["load", "subtitles"]
+    assert msgs[0]["autoplay"] is False

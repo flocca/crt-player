@@ -32,6 +32,7 @@ LABELS = {
 
 CONFIRM_DELETE = "Eliminare dalla playlist? OK = sì"
 NOT_READY_NOTICE = "Non ancora pronto"
+SUBTITLES_UNAVAILABLE_NOTICE = "Sottotitoli non disponibili"
 END_OF_QUEUE_NOTICE = "Fine della coda"
 REMOVED_NOTICE = "Video rimosso dalla playlist"
 EMPTY_PLAYLIST = "La playlist è vuota"
