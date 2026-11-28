@@ -579,3 +579,57 @@ def test_delete_current_reports_deleted_video_id():
     resp = client.post("/control/delete/current")
 
     assert resp.json()["deleted_video_id"] == "A"
+
+
+
+# ─── /receiver/cues ──────────────────────────────────────────────
+
+_IT_FIXTURE = (
+    __import__("pathlib").Path(__file__).parent / "fixtures" / "subtitles" / "OEznawEZZXM_man_it.json3"
+)
+
+
+@pytest.fixture
+def cues_dir(tmp_path, monkeypatch):
+    from crt import config
+    monkeypatch.setattr(config, "TEMP_DIR", str(tmp_path))
+    return tmp_path
+
+
+def test_cues_route_serves_the_chosen_track(cues_dir):
+    library = LibraryStore()
+    library.items.append(QueueItem(url="u/a", video_id="a", subtitle_track="man:it"))
+    (cues_dir / "a_subs_man-it.json3").write_bytes(_IT_FIXTURE.read_bytes())
+    client = TestClient(_make_app(library))
+
+    resp = client.get("/receiver/cues/a?t=man:it")
+
+    assert resp.status_code == 200
+    assert resp.headers["cache-control"] == "no-store"
+    cues = resp.json()
+    assert isinstance(cues, list) and len(cues) > 50
+    assert set(cues[0]) == {"s", "e", "lines"}
+
+
+def test_cues_route_reads_an_automatic_track_as_automatic(cues_dir):
+    raw = b'{"events": [{"tStartMs": 0, "segs": [{"utf8": "uno"}, {"utf8": " due", "tOffsetMs": 400}]}]}'
+    library = LibraryStore()
+    library.items.append(QueueItem(url="u/a", video_id="a", subtitle_track="auto:en-orig"))
+    (cues_dir / "a_subs_auto-en-orig.json3").write_bytes(raw)
+
+    resp = TestClient(_make_app(library)).get("/receiver/cues/a")
+
+    assert resp.json() == [{"s": 0, "e": 2900, "lines": ["uno due"]}]
+
+
+def test_cues_route_404s(cues_dir):
+    library = LibraryStore()
+    library.items.append(QueueItem(url="u/off", video_id="off"))                         # subtitles off
+    (cues_dir / "off_subs_man-it.json3").write_bytes(_IT_FIXTURE.read_bytes())
+    library.items.append(QueueItem(url="u/gone", video_id="gone", subtitle_track="man:it"))  # no file
+    library.items.append(QueueItem(url="u/bad", video_id="bad", subtitle_track="man:it"))    # broken file
+    (cues_dir / "bad_subs_man-it.json3").write_bytes(b"not json")
+    client = TestClient(_make_app(library))
+
+    for video_id in ("unknown", "off", "gone", "bad", "a%2F..%2Fx"):
+        assert client.get(f"/receiver/cues/{video_id}").status_code == 404, video_id
