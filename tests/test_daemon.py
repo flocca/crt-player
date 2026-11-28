@@ -133,3 +133,17 @@ def test_cleanup_temp_files_keeps_preview_of_library_items(monkeypatch, tmp_path
     assert sorted(p.name for p in tmp_path.iterdir()) == sorted(
         [preview, config.preview_filename(config.cached_encoded_filename("Q"))]
     )
+
+
+def test_cleanup_keeps_old_subtitle_files_of_library_videos(monkeypatch, tmp_path):
+    from crt import config
+    from crt.library_store import LibraryStore, QueueItem
+    monkeypatch.setattr(config, "TEMP_DIR", str(tmp_path))
+    _old_file(tmp_path / "a_subs_man-it.json3")
+    _old_file(tmp_path / "zz_subs_man-it.json3")
+    library = LibraryStore()
+    library.items.append(QueueItem(url="u", video_id="a", status="queued"))
+
+    daemon.cleanup_temp_files(library)
+
+    assert [p.name for p in tmp_path.iterdir()] == ["a_subs_man-it.json3"]

@@ -411,3 +411,42 @@ def test_requeue_keeps_the_duration():
     item = QueueItem(url="u", status="ready", filename="x.mp4", duration=552.0)
     item.requeue()
     assert item.duration == 552.0
+
+
+def test_subtitle_fields_round_trip(tmp_path):
+    path = str(tmp_path / "state.json")
+    qm = LibraryStore()
+    item = qm.add("https://youtube.com/watch?v=a")
+    item.video_id = "a"
+    item.subtitle_tracks = [{"id": "man:it", "name": "Italiano"}]
+    item.subtitle_track = "man:it"
+    qm.save_state(path)
+
+    qm2 = LibraryStore()
+    qm2.load_state(path)
+
+    assert qm2.items[0].subtitle_tracks == [{"id": "man:it", "name": "Italiano"}]
+    assert qm2.items[0].subtitle_track == "man:it"
+
+
+def test_state_file_without_subtitle_fields_loads_with_defaults(tmp_path):
+    """State files written before subtitles load with both fields unknown/off."""
+    path = tmp_path / "state.json"
+    path.write_text(json.dumps({
+        "version": 3,
+        "cursor_video_id": None,
+        "loop_mode": False,
+        "items": [{"url": "https://youtube.com/watch?v=a", "video_id": "a", "status": "queued"}],
+        "history": [],
+    }))
+    qm = LibraryStore()
+    qm.load_state(str(path))
+
+    assert qm.items[0].subtitle_tracks is None
+    assert qm.items[0].subtitle_track is None
+
+
+def test_empty_subtitle_track_list_survives_round_trip():
+    """[] (no tracks found) stays distinct from None (never asked)."""
+    restored = QueueItem.from_dict(QueueItem(url="u", subtitle_tracks=[]).to_dict())
+    assert restored.subtitle_tracks == []

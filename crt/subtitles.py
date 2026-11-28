@@ -1,7 +1,8 @@
 """Subtitle tracks and cues from YouTube data.
 
-Pure functions: picks the tracks a video offers from yt-dlp's info dict and
-turns YouTube's json3 text into ready-made cues for the receiver page.
+Pure functions pick the tracks a video offers from yt-dlp's info dict and
+turn YouTube's json3 text into ready-made cues for the receiver page; the
+blocking fetch_* functions ask YouTube (call them via asyncio.to_thread).
 No player or screen knowledge lives here.
 """
 
@@ -10,6 +11,8 @@ import json
 import math
 import re
 import textwrap
+
+import yt_dlp
 
 SUB_WIDTH = 30      # characters per subtitle line
 MAX_LINES = 2       # lines per cue
@@ -33,6 +36,10 @@ UNCOVERED_SCRIPTS = frozenset({
     "kn", "gu", "mr", "pa", "ne", "si", "km", "lo", "ka", "hy", "am",
     "ps", "sd", "ug", "ckb", "dv", "ti", "or", "as", "bo", "yue", "sa",
 })
+
+# Options of every subtitle request to YouTube: a stuck request gives up
+# instead of holding its background task (one in four timed out in the trial).
+YDL_OPTS = {"quiet": True, "no_warnings": True, "skip_download": True, "socket_timeout": 10}
 
 MANUAL_PREFIX = "man:"
 AUTO_PREFIX = "auto:"
@@ -127,6 +134,13 @@ def list_tracks(info: dict) -> list[dict]:
         {"id": (AUTO_PREFIX if auto else MANUAL_PREFIX) + key, "name": name}
         for key, auto, name in sorted(entries, key=order)
     ]
+
+
+def fetch_tracks(url: str) -> list[dict]:
+    """The video's track list, asked to YouTube. Blocking; raises on network errors."""
+    with yt_dlp.YoutubeDL(YDL_OPTS) as ydl:
+        info = ydl.extract_info(url, download=False)
+    return list_tracks(info)
 
 
 def track_name(tracks: list[dict] | None, track_id: str | None) -> str | None:

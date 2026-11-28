@@ -28,6 +28,8 @@ class QueueItem:
     downloaded_path: str | None = None
     playlist_item_id: str | None = None
     duration: float = 0.0  # seconds, 0 while unknown
+    subtitle_tracks: list[dict] | None = None  # None unknown, [] none found
+    subtitle_track: str | None = None  # chosen track id, None = subtitles off
 
     def to_dict(self) -> dict:
         return {
@@ -43,6 +45,8 @@ class QueueItem:
             "downloaded_path": self.downloaded_path,
             "playlist_item_id": self.playlist_item_id,
             "duration": self.duration,
+            "subtitle_tracks": self.subtitle_tracks,
+            "subtitle_track": self.subtitle_track,
         }
 
     def cache_file_present(self) -> bool:
@@ -66,16 +70,29 @@ class QueueItem:
         name = self.preview_filename()
         return bool(name) and os.path.isfile(os.path.join(config.TEMP_DIR, name))
 
+    def subtitle_path(self) -> str | None:
+        """Path of the chosen track's raw text, None when off or without video_id."""
+        if not self.subtitle_track or not self.video_id:
+            return None
+        return os.path.join(
+            config.TEMP_DIR, config.subtitle_filename(self.video_id, self.subtitle_track)
+        )
+
     def delete_files(self) -> None:
-        """Delete this item's files: the encoded MP4, its preview copy and the
-        original download. Used by the sync removal and by Elimina. Blocking:
-        call it via asyncio.to_thread from async code."""
+        """Delete this item's files: the encoded MP4, its preview copy, the
+        original download and every subtitle text of the video. Used by the
+        sync removal and by Elimina. Blocking: call it via asyncio.to_thread
+        from async code."""
         paths = []
         if self.filename:
             paths += [os.path.join(config.TEMP_DIR, name)
                       for name in (self.filename, config.preview_filename(self.filename))]
         if self.downloaded_path:
             paths.append(self.downloaded_path)
+        if self.video_id and os.path.isdir(config.TEMP_DIR):
+            prefix = f"{self.video_id}{config.SUBTITLE_INFIX}"
+            paths += [os.path.join(config.TEMP_DIR, name)
+                      for name in os.listdir(config.TEMP_DIR) if name.startswith(prefix)]
         for path in paths:
             if os.path.isfile(path):
                 try:
@@ -90,7 +107,8 @@ class QueueItem:
         The single re-queue contract used by every self-heal path (issue #10):
         prepare_for_play, load_state, PlayerCore, and SyncEngine. Keeps
         downloaded_path (so the encoder can reuse a complete raw download),
-        playback_position (resume point survives a re-encode) and duration.
+        playback_position (resume point survives a re-encode), duration and the
+        subtitle tracks and choice.
         """
         self.status = "queued"
         self.filename = None
@@ -112,6 +130,8 @@ class QueueItem:
             downloaded_path=d.get("downloaded_path"),
             playlist_item_id=d.get("playlist_item_id"),
             duration=d.get("duration", 0.0),
+            subtitle_tracks=d.get("subtitle_tracks"),
+            subtitle_track=d.get("subtitle_track"),
         )
 
 

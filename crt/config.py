@@ -111,3 +111,14 @@ def preview_filename(encoded_filename: str) -> str:
     """Name of the audio-less copy of an encoded file ("X.mp4" -> "X_noaudio.mp4")."""
     base, ext = os.path.splitext(encoded_filename)
     return f"{base}_noaudio{ext}"
+
+
+# Raw subtitle texts are named "{video_id}_subs_{track}.json3": every file of a
+# video starts with f"{video_id}{SUBTITLE_INFIX}", which is how deletion and the
+# cache cleanup find them.
+SUBTITLE_INFIX = "_subs_"
+
+
+def subtitle_filename(video_id: str, track_id: str) -> str:
+    """Name of the raw json3 text of one subtitle track of a video."""
+    return f"{video_id}{SUBTITLE_INFIX}{track_id.replace(':', '-')}.json3"

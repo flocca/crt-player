@@ -9,14 +9,28 @@ from typing import Callable
 
 import yt_dlp
 
-from crt import config
+from crt import config, subtitles
 from crt.library_store import QueueItem, LibraryStore
 
 log = logging.getLogger(__name__)
 
 
-async def fetch_title(url: str) -> tuple[str, str, float]:
-    """Return (title, video_id, duration) for the given URL; duration 0 if unknown."""
+def _tracks_of(info: dict) -> list[dict]:
+    """The subtitle tracks in yt-dlp's info; [] when they can't be read, so a
+    subtitle problem never fails the preparation of the video."""
+    try:
+        return subtitles.list_tracks(info)
+    except Exception:
+        log.warning("Unreadable subtitle data for %s", info.get("id"), exc_info=True)
+        return []
+
+
+async def fetch_metadata(url: str) -> tuple[str, str, float, list[dict]]:
+    """Return (title, video_id, duration, subtitle tracks) for the given URL.
+
+    Duration is 0 if unknown. The tracks come from the same extract_info call,
+    with no extra request to YouTube.
+    """
     def _extract():
         opts = {"quiet": True, "no_warnings": True, "skip_download": True}
         with yt_dlp.YoutubeDL(opts) as ydl:
@@ -25,9 +39,16 @@ async def fetch_title(url: str) -> tuple[str, str, float]:
                 info.get("title", "Unknown"),
                 info.get("id", ""),
                 float(info.get("duration") or 0.0),
+                _tracks_of(info),
             )
 
     return await asyncio.to_thread(_extract)
+
+
+async def fetch_title(url: str) -> tuple[str, str, float]:
+    """Return (title, video_id, duration) for the given URL; duration 0 if unknown."""
+    title, video_id, duration, _ = await fetch_metadata(url)
+    return title, video_id, duration
 
 
 async def download_video(
@@ -342,12 +363,44 @@ class PipelineWorker:
             if item.duration <= 0 and item.cache_file_present():
                 await self._probe_duration(item)
 
+    @staticmethod
+    def _store_tracks(item: QueueItem, tracks: list[dict]) -> None:
+        """An empty answer never replaces a known list: YouTube may have
+        answered without the tracks this time."""
+        if tracks or item.subtitle_tracks is None:
+            item.subtitle_tracks = tracks
+
+    async def backfill_subtitle_tracks(self, pause_s: float = 20.0) -> None:
+        """One-shot: ask YouTube the track list of items cached before it was stored.
+
+        One video at a time with a pause in between, so the startup doesn't
+        hammer YouTube; a failure only leaves that item unknown.
+        """
+        first = True
+        for item in list(self.queue.items):
+            if item.subtitle_tracks is not None or not item.cache_file_present():
+                continue
+            if not first:
+                await asyncio.sleep(pause_s)
+                # The pipeline may have filled it, or the sync removed it, meanwhile.
+                if item.subtitle_tracks is not None or item not in self.queue.items:
+                    continue
+            first = False
+            try:
+                tracks = await asyncio.to_thread(subtitles.fetch_tracks, item.url)
+            except Exception as e:
+                log.warning("Subtitle tracks of %s not fetched: %s", item.video_id, e)
+                continue
+            self._store_tracks(item, tracks)
+            self.notify()
+
     async def _prepare_one(self, item: QueueItem) -> None:
         self._preparing = item
         try:
-            item.title, video_id, duration = await fetch_title(item.url)
+            item.title, video_id, duration, tracks = await fetch_metadata(item.url)
             if video_id:
                 item.video_id = video_id
+            self._store_tracks(item, tracks)
             # Metadata only fills an unknown duration: _probe_duration reads
             # the encoded file once it exists.
             if duration > 0 and item.duration <= 0:

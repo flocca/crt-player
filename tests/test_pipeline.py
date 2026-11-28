@@ -261,8 +261,8 @@ def _worker_with_slow_encode(monkeypatch, tmp_path, video_id="A"):
     worker = pl.PipelineWorker(library)
     encoding = asyncio.Event()
 
-    async def fake_title(url):
-        return video_id, video_id, 300.0
+    async def fake_metadata(url):
+        return video_id, video_id, 300.0, []
 
     async def fake_download(url, temp_dir, on_progress):
         path = os.path.join(temp_dir, f"{video_id}.mp4")
@@ -280,7 +280,7 @@ def _worker_with_slow_encode(monkeypatch, tmp_path, video_id="A"):
         worker._current_proc = None
         return output_path
 
-    monkeypatch.setattr(pl, "fetch_title", fake_title)
+    monkeypatch.setattr(pl, "fetch_metadata", fake_metadata)
     monkeypatch.setattr(pl, "download_video", fake_download)
     monkeypatch.setattr(pl, "encode_video", fake_encode)
     return worker, item, encoding
@@ -506,7 +506,7 @@ async def test_backfill_previews_skips_the_item_being_prepared(monkeypatch, tmp_
 
 
 @pytest.mark.asyncio
-async def test_prepare_one_cache_hit_takes_the_duration_from_fetch_title(monkeypatch, tmp_path):
+async def test_prepare_one_cache_hit_takes_the_duration_from_the_metadata(monkeypatch, tmp_path):
     from crt import pipeline as pl
     worker, item, _ = _worker_with_slow_encode(monkeypatch, tmp_path)
     (tmp_path / cached_encoded_filename("A")).write_text("encoded")
@@ -541,14 +541,14 @@ async def test_prepare_one_requeued_item_keeps_its_probed_duration(monkeypatch, 
 
 @pytest.mark.asyncio
 async def test_prepare_one_download_fills_an_unknown_duration(monkeypatch, tmp_path):
-    """No duration from fetch_title: the download's (10 s in the fixture) is used."""
+    """No duration in the metadata: the download's (10 s in the fixture) is used."""
     from crt import pipeline as pl
     worker, item, _ = _worker_with_slow_encode(monkeypatch, tmp_path)
 
-    async def no_duration_title(url):
-        return "A", "A", 0.0
+    async def no_duration_metadata(url):
+        return "A", "A", 0.0, []
 
-    monkeypatch.setattr(pl, "fetch_title", no_duration_title)
+    monkeypatch.setattr(pl, "fetch_metadata", no_duration_metadata)
     monkeypatch.setattr(pl, "encode_video", _quick_encode)
     monkeypatch.setattr(pl, "make_preview", AsyncMock(return_value=None))
 
@@ -645,10 +645,10 @@ async def test_prepare_one_cache_hit_probes_when_no_duration_is_known(monkeypatc
     encoded = tmp_path / cached_encoded_filename("A")
     encoded.write_text("encoded")
 
-    async def no_duration_title(url):
-        return "A", "A", 0.0
+    async def no_duration_metadata(url):
+        return "A", "A", 0.0, []
 
-    monkeypatch.setattr(pl, "fetch_title", no_duration_title)
+    monkeypatch.setattr(pl, "fetch_metadata", no_duration_metadata)
     probe = AsyncMock(return_value=77.0)
     monkeypatch.setattr(pl, "_get_duration", probe)
     monkeypatch.setattr(pl, "make_preview", AsyncMock(return_value=None))
@@ -664,8 +664,8 @@ async def test_prepare_one_encode_probes_when_no_duration_is_known(monkeypatch, 
     from crt import pipeline as pl
     worker, item, _ = _worker_with_slow_encode(monkeypatch, tmp_path)
 
-    async def no_duration_title(url):
-        return "A", "A", 0.0
+    async def no_duration_metadata(url):
+        return "A", "A", 0.0, []
 
     async def no_duration_download(url, temp_dir, on_progress):
         path = os.path.join(temp_dir, "A.mp4")
@@ -673,7 +673,7 @@ async def test_prepare_one_encode_probes_when_no_duration_is_known(monkeypatch, 
             f.write("source")
         return path, 0.0
 
-    monkeypatch.setattr(pl, "fetch_title", no_duration_title)
+    monkeypatch.setattr(pl, "fetch_metadata", no_duration_metadata)
     monkeypatch.setattr(pl, "download_video", no_duration_download)
     monkeypatch.setattr(pl, "encode_video", _quick_encode)
     monkeypatch.setattr(pl, "_get_duration", AsyncMock(return_value=77.0))
@@ -713,3 +713,109 @@ async def test_prepare_one_keeps_the_metadata_when_ffprobe_fails(monkeypatch, tm
     await worker._prepare_one(item)
 
     assert item.duration == 300.0
+
+
+@pytest.mark.asyncio
+async def test_fetch_metadata_returns_the_track_list():
+    from crt.pipeline import fetch_metadata
+    info = {
+        "title": "T", "id": "abc", "duration": 10, "language": "en",
+        "subtitles": {"en": [{"ext": "json3", "url": "u", "name": "English"}]},
+    }
+    with patch("crt.pipeline.yt_dlp.YoutubeDL") as MockYDL:
+        MockYDL.return_value.__enter__.return_value.extract_info.return_value = info
+        title, video_id, duration, tracks = await fetch_metadata("https://youtube.com/watch?v=abc")
+    assert (title, video_id, duration) == ("T", "abc", 10.0)
+    assert tracks == [{"id": "man:en", "name": "English"}]
+
+
+@pytest.mark.asyncio
+async def test_fetch_metadata_survives_broken_subtitle_data():
+    """A subtitle problem never fails the preparation of the video."""
+    from crt.pipeline import fetch_metadata
+    info = {"title": "T", "id": "abc", "duration": 10, "subtitles": "not a dict"}
+    with patch("crt.pipeline.yt_dlp.YoutubeDL") as MockYDL:
+        MockYDL.return_value.__enter__.return_value.extract_info.return_value = info
+        _, _, _, tracks = await fetch_metadata("https://youtube.com/watch?v=abc")
+    assert tracks == []
+
+
+def _cache_hit_worker(monkeypatch, tmp_path, tracks):
+    from crt import pipeline as pl
+    worker, item, _ = _worker_with_slow_encode(monkeypatch, tmp_path)
+    (tmp_path / cached_encoded_filename("A")).write_text("encoded")
+
+    async def metadata(url):
+        return "T", "A", 10.0, tracks
+
+    monkeypatch.setattr(pl, "fetch_metadata", metadata)
+    monkeypatch.setattr(pl, "_get_duration", AsyncMock(return_value=10.0))
+    monkeypatch.setattr(pl, "make_preview", AsyncMock(return_value=None))
+    return worker, item
+
+
+@pytest.mark.asyncio
+async def test_prepare_one_stores_the_track_list(monkeypatch, tmp_path):
+    tracks = [{"id": "man:en", "name": "English"}]
+    worker, item = _cache_hit_worker(monkeypatch, tmp_path, tracks)
+
+    await worker._prepare_one(item)
+
+    assert item.status == "ready"
+    assert item.subtitle_tracks == tracks
+
+
+@pytest.mark.asyncio
+async def test_prepare_one_stores_an_empty_track_list_when_none_was_known(monkeypatch, tmp_path):
+    worker, item = _cache_hit_worker(monkeypatch, tmp_path, [])
+
+    await worker._prepare_one(item)
+
+    assert item.subtitle_tracks == []
+
+
+@pytest.mark.asyncio
+async def test_prepare_one_keeps_a_known_track_list_when_youtube_gives_none(monkeypatch, tmp_path):
+    known = [{"id": "man:en", "name": "English"}]
+    worker, item = _cache_hit_worker(monkeypatch, tmp_path, [])
+    item.subtitle_tracks = known
+
+    await worker._prepare_one(item)
+
+    assert item.subtitle_tracks == known
+
+
+@pytest.mark.asyncio
+async def test_backfill_fills_only_ready_items_with_unknown_tracks(monkeypatch, tmp_path):
+    from crt import pipeline as pl
+    from crt import subtitles
+    from crt.library_store import LibraryStore
+    monkeypatch.setattr(config_module, "TEMP_DIR", str(tmp_path))
+    for name in ("a.mp4", "b.mp4", "d.mp4"):
+        (tmp_path / name).write_text("x")
+    library = LibraryStore()
+    library.items += [
+        QueueItem(url="ua", video_id="a", status="ready", filename="a.mp4"),
+        QueueItem(url="ub", video_id="b", status="ready", filename="b.mp4", subtitle_tracks=[]),
+        QueueItem(url="uc", video_id="c", status="queued"),
+        QueueItem(url="ud", video_id="d", status="ready", filename="d.mp4"),
+    ]
+    tracks = [{"id": "man:en", "name": "English"}]
+    asked = []
+
+    def fake_fetch_tracks(url):
+        asked.append(url)
+        if url == "ud":
+            raise RuntimeError("timed out")
+        return tracks
+
+    monkeypatch.setattr(subtitles, "fetch_tracks", fake_fetch_tracks)
+    worker = pl.PipelineWorker(library)
+    updates = []
+    worker.set_update_callback(lambda: updates.append(1))
+
+    await worker.backfill_subtitle_tracks(pause_s=0)
+
+    assert asked == ["ua", "ud"]
+    assert [i.subtitle_tracks for i in library.items] == [tracks, [], None, None]
+    assert updates

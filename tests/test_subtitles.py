@@ -166,3 +166,33 @@ def test_auto_block_ends_on_a_pause_and_lingers_at_most_2500_ms():
     raw = json.dumps({"events": [word(0, "uno"), word(400, " due"), word(9000, "tre")]}).encode()
     cues = subtitles.cues_from_json3(raw, auto=True)
     assert [(c["s"], c["e"], c["lines"]) for c in cues] == [(0, 2900, ["uno due"]), (9000, 11500, ["tre"])]
+
+
+def test_fetch_tracks_lists_from_extract_info(monkeypatch):
+    info = {
+        "language": "en",
+        "subtitles": {"en": [{"ext": "json3", "url": "u", "name": "English"}]},
+        "automatic_captions": {"en-orig": [{"ext": "json3", "url": "u"}], "it": [{"ext": "json3", "url": "u"}]},
+    }
+    seen = {}
+
+    class FakeYDL:
+        def __init__(self, opts):
+            seen["opts"] = opts
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def extract_info(self, url, download=False):
+            seen["call"] = (url, download)
+            return info
+
+    monkeypatch.setattr(subtitles.yt_dlp, "YoutubeDL", FakeYDL)
+
+    assert subtitles.fetch_tracks("https://youtube.com/watch?v=x") == subtitles.list_tracks(info)
+    assert seen["call"] == ("https://youtube.com/watch?v=x", False)
+    assert seen["opts"]["socket_timeout"] == 10
+    assert seen["opts"]["skip_download"] is True
