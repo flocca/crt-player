@@ -1,0 +1,439 @@
+{
+  "wireMagic": "pb3",
+  "pens": [ {
+  
+  } ],
+  "wsWinStyles": [ {
+  
+  } ],
+  "wpWinPositions": [ {
+  
+  } ],
+  "events": [ {
+    "tStartMs": 240,
+    "dDurationMs": 4160,
+    "segs": [ {
+      "utf8": "L'universo ha il doppio dell'età che credono gli astrofisici"
+    } ]
+  }, {
+    "tStartMs": 4400,
+    "dDurationMs": 5120,
+    "segs": [ {
+      "utf8": "e non contiene materia oscura né energia oscura. Questo è quanto"
+    } ]
+  }, {
+    "tStartMs": 9520,
+    "dDurationMs": 5680,
+    "segs": [ {
+      "utf8": "afferma un fisico dell'Università di Ottawa, il cui ateneo ha appena diffuso un comunicato stampa"
+    } ]
+  }, {
+    "tStartMs": 15200,
+    "dDurationMs": 8080,
+    "segs": [ {
+      "utf8": "in cui dichiara che il suo modello \"supera i principali test cosmologici\". Beh, sarebbe una storia davvero sensazionale, se fosse vera."
+    } ]
+  }, {
+    "tStartMs": 23280,
+    "dDurationMs": 5120,
+    "segs": [ {
+      "utf8": "Non è la prima volta che l'autore fa notizia. Si tratta dello stesso studioso che"
+    } ]
+  }, {
+    "tStartMs": 28400,
+    "dDurationMs": 5600,
+    "segs": [ {
+      "utf8": "l'anno scorso era già apparso sui giornali per aver affermato che l'universo ha il doppio dell'età che crediamo. Ora, però, sostiene che"
+    } ]
+  }, {
+    "tStartMs": 34000,
+    "dDurationMs": 6560,
+    "segs": [ {
+      "utf8": "la sua teoria sia coerente con le prove. E a chi non piace una bella storia di riscatto? Diamo un'occhiata."
+    } ]
+  }, {
+    "tStartMs": 40560,
+    "dDurationMs": 4960,
+    "segs": [ {
+      "utf8": "Ma prima, qual è il problema che sta cercando di risolvere? Abbiamo già parlato"
+    } ]
+  }, {
+    "tStartMs": 45520,
+    "dDurationMs": 5280,
+    "segs": [ {
+      "utf8": "più volte del problema principale: il telescopio spaziale James Webb ha scoperto galassie nell'universo"
+    } ]
+  }, {
+    "tStartMs": 50800,
+    "dDurationMs": 6560,
+    "segs": [ {
+      "utf8": "primordiale che sembrano troppo grandi e presentano una struttura troppo complessa per la loro età. Nessuno se lo aspettava."
+    } ]
+  }, {
+    "tStartMs": 57360,
+    "dDurationMs": 5040,
+    "segs": [ {
+      "utf8": "Secondo il modello cosmologico standard, le galassie dovrebbero formarsi gradualmente attraverso"
+    } ]
+  }, {
+    "tStartMs": 62400,
+    "dDurationMs": 4880,
+    "segs": [ {
+      "utf8": "collisioni e fusioni. E questo richiede molto tempo. Quindi le strutture dovrebbero formarsi"
+    } ]
+  }, {
+    "tStartMs": 67280,
+    "dDurationMs": 4080,
+    "segs": [ {
+      "utf8": "lentamente. Ma le osservazioni dicono che non è così."
+    } ]
+  }, {
+    "tStartMs": 71360,
+    "dDurationMs": 3920,
+    "segs": [ {
+      "utf8": "L'autore del nuovo articolo propone una soluzione semplice:"
+    } ]
+  }, {
+    "tStartMs": 75280,
+    "dDurationMs": 6880,
+    "segs": [ {
+      "utf8": "dare più tempo all'universo. Se ha 26,7 miliardi di anni anziché i 13,8"
+    } ]
+  }, {
+    "tStartMs": 82160,
+    "dDurationMs": 5200,
+    "segs": [ {
+      "utf8": "miliardi che gli astrofisici ritengono corretti, allora quelle galassie primordiali hanno avuto tutto il tempo"
+    } ]
+  }, {
+    "tStartMs": 87360,
+    "dDurationMs": 5680,
+    "segs": [ {
+      "utf8": "per crescere. Ancor meglio, dice, può farlo senza energia oscura e materia oscura."
+    } ]
+  }, {
+    "tStartMs": 93040,
+    "dDurationMs": 5200,
+    "segs": [ {
+      "utf8": "Ci riesce con due ingredienti. Il primo è che le costanti della natura,"
+    } ]
+  }, {
+    "tStartMs": 98240,
+    "dDurationMs": 5600,
+    "segs": [ {
+      "utf8": "come la velocità della luce e la forza di gravità, cambiano lentamente nel tempo. Il secondo"
+    } ]
+  }, {
+    "tStartMs": 103840,
+    "dDurationMs": 6320,
+    "segs": [ {
+      "utf8": "è che la luce perde energia mentre viaggia. Questa idea è talvolta chiamata \"luce stanca\"."
+    } ]
+  }, {
+    "tStartMs": 110160,
+    "dDurationMs": 5920,
+    "segs": [ {
+      "utf8": "Se la luce perde energia, non rallenta perché la luce si muove sempre, appunto,"
+    } ]
+  }, {
+    "tStartMs": 116080,
+    "dDurationMs": 3840,
+    "segs": [ {
+      "utf8": "alla velocità della luce. Ciò che accade invece è che il suo colore si sposta"
+    } ]
+  }, {
+    "tStartMs": 119920,
+    "dDurationMs": 3280,
+    "segs": [ {
+      "utf8": "verso il rosso. Questo è ciò che viene chiamato redshift."
+    } ]
+  }, {
+    "tStartMs": 123200,
+    "dDurationMs": 6640,
+    "segs": [ {
+      "utf8": "Nella teoria della relatività generale di Einstein, l'energia non si conserva. Ma la perdita di energia della luce,"
+    } ]
+  }, {
+    "tStartMs": 129840,
+    "dDurationMs": 4880,
+    "segs": [ {
+      "utf8": "e quindi il redshift, è direttamente correlata all'espansione dello spazio. Queste"
+    } ]
+  }, {
+    "tStartMs": 134720,
+    "dDurationMs": 5520,
+    "segs": [ {
+      "utf8": "due cose devono combaciare. Quindi misuriamo quanta luce si è spostata verso il rosso,"
+    } ]
+  }, {
+    "tStartMs": 140240,
+    "dDurationMs": 5520,
+    "segs": [ {
+      "utf8": "e da lì possiamo dedurre quanto si è espanso l'universo durante il suo viaggio."
+    } ]
+  }, {
+    "tStartMs": 145760,
+    "dDurationMs": 5200,
+    "segs": [ {
+      "utf8": "Con l'idea della luce stanca, il redshift rimane lo stesso perché è semplicemente ciò che osserviamo"
+    } ]
+  }, {
+    "tStartMs": 150960,
+    "dDurationMs": 5920,
+    "segs": [ {
+      "utf8": ". Ma poiché c'è un'ulteriore perdita di energia, il contributo dell'espansione al"
+    } ]
+  }, {
+    "tStartMs": 156880,
+    "dDurationMs": 6080,
+    "segs": [ {
+      "utf8": "redshift è minore. Quindi si conclude che l'universo non si è espanso così rapidamente. Oppure,"
+    } ]
+  }, {
+    "tStartMs": 162960,
+    "dDurationMs": 5760,
+    "segs": [ {
+      "utf8": "se si torna indietro nel tempo, il Big Bang deve essere avvenuto più tempo fa. E poi le"
+    } ]
+  }, {
+    "tStartMs": 168720,
+    "dDurationMs": 6320,
+    "segs": [ {
+      "utf8": "costanti dipendenti dal tempo, queste hanno lo stesso effetto dell'energia oscura e della materia oscura, o almeno così dice."
+    } ]
+  }, {
+    "tStartMs": 175040,
+    "dDurationMs": 7200,
+    "segs": [ {
+      "utf8": "L'idea della luce stanca non è nuova. Risale all'astronomo svizzero Fritz Zwicky nel 1929."
+    } ]
+  }, {
+    "tStartMs": 182240,
+    "dDurationMs": 6160,
+    "segs": [ {
+      "utf8": "Zwicky era l'outsider dell'astronomia del XX secolo, brillante e al tempo stesso difficile."
+    } ]
+  }, {
+    "tStartMs": 188400,
+    "dDurationMs": 4560,
+    "segs": [ {
+      "utf8": "Nel 1933, scoprì la materia oscura. Ma nessuno gli credette per decenni,"
+    } ]
+  }, {
+    "tStartMs": 192960,
+    "dDurationMs": 4800,
+    "segs": [ {
+      "utf8": "finché Vera Rubin non confermò la conclusione di Zwicky. La sua idea della \"luce stanca\", tuttavia,"
+    } ]
+  }, {
+    "tStartMs": 197760,
+    "dDurationMs": 5200,
+    "segs": [ {
+      "utf8": "è sbagliata perché se il redshift della luce deriva dall'espansione dell'universo,"
+    } ]
+  }, {
+    "tStartMs": 202960,
+    "dDurationMs": 4800,
+    "segs": [ {
+      "utf8": "ciò ha altre conseguenze: in generale, allunga qualsiasi misura di tempo."
+    } ]
+  }, {
+    "tStartMs": 207760,
+    "dDurationMs": 5520,
+    "segs": [ {
+      "utf8": "Questo significa, ad esempio, che le supernove distanti non appaiono solo più rossastre, ma sembrano anche"
+    } ]
+  }, {
+    "tStartMs": 213280,
+    "dDurationMs": 6080,
+    "segs": [ {
+      "utf8": "verificarsi più lentamente. Questo non è il caso della \"luce stanca\". E le osservazioni concordano con Einstein,"
+    } ]
+  }, {
+    "tStartMs": 219360,
+    "dDurationMs": 6320,
+    "segs": [ {
+      "utf8": "non con la \"luce stanca\". Per evitare questo problema, l'autore considera solo un piccolo contributo dalla"
+    } ]
+  }, {
+    "tStartMs": 225680,
+    "dDurationMs": 6640,
+    "segs": [ {
+      "utf8": "\" luce stanca\", in modo che sia appena compatibile con le osservazioni. Quindi, uhm, sì, si può fare."
+    } ]
+  }, {
+    "tStartMs": 232320,
+    "dDurationMs": 5920,
+    "segs": [ {
+      "utf8": "Nel nuovo articolo, l'autore affronta il problema di come si sono formati i nuclei atomici nell'universo"
+    } ]
+  }, {
+    "tStartMs": 238240,
+    "dDurationMs": 5840,
+    "segs": [ {
+      "utf8": "primordiale, in quali rapporti. Questo processo è chiamato nucleogenesi. Il problema è che se"
+    } ]
+  }, {
+    "tStartMs": 244080,
+    "dDurationMs": 5200,
+    "segs": [ {
+      "utf8": "l'universo si è espanso più lentamente, i rapporti risultano completamente sbagliati. Quindi l'autore dice:"
+    } ]
+  }, {
+    "tStartMs": 249280,
+    "dDurationMs": 4560,
+    "segs": [ {
+      "utf8": "nessun problema, acceleriamo semplicemente tutti i processi fisici per compensare,"
+    } ]
+  }, {
+    "tStartMs": 253840,
+    "dDurationMs": 6800,
+    "segs": [ {
+      "utf8": "e voilà, ottiene lo stesso risultato del modello cosmologico standard. Quindi, sì, si può fare."
+    } ]
+  }, {
+    "tStartMs": 260640,
+    "dDurationMs": 5680,
+    "segs": [ {
+      "utf8": "Se si analizza la matematica alla base della sua idea, si tratta anche di un modello cosmologico standard."
+    } ]
+  }, {
+    "tStartMs": 266320,
+    "dDurationMs": 4480,
+    "segs": [ {
+      "utf8": "Perché, matematicamente, ciò che accade se si rendono le costanti dipendenti dal tempo è che"
+    } ]
+  }, {
+    "tStartMs": 270800,
+    "dDurationMs": 5120,
+    "segs": [ {
+      "utf8": "si introducono nuove fonti che potrebbero comportarsi come energia o materia. Infatti, l'autore"
+    } ]
+  }, {
+    "tStartMs": 275920,
+    "dDurationMs": 6800,
+    "segs": [ {
+      "utf8": "riproduce letteralmente un termine che è proprio la costante cosmologica. Quindi, sì, è possibile farlo."
+    } ]
+  }, {
+    "tStartMs": 282720,
+    "dDurationMs": 6240,
+    "segs": [ {
+      "utf8": "Ma tutto ciò che fa è reinventare lentamente e dolorosamente il modello standard della cosmologia."
+    } ]
+  }, {
+    "tStartMs": 288960,
+    "dDurationMs": 4480,
+    "segs": [ {
+      "utf8": "Se questo tizio continua ancora un po', sono sicuro che si renderà conto che sta"
+    } ]
+  }, {
+    "tStartMs": 293440,
+    "dDurationMs": 6080,
+    "segs": [ {
+      "utf8": "usando un tempo fisicamente irrilevante e che l'universo ha ancora 13,8 miliardi di anni."
+    } ]
+  }, {
+    "tStartMs": 299520,
+    "dDurationMs": 5200,
+    "segs": [ {
+      "utf8": "Quindi, 10 su 10 sulla scala delle stronzate. Perché ve ne parlo?"
+    } ]
+  }, {
+    "tStartMs": 304720,
+    "dDurationMs": 5600,
+    "segs": [ {
+      "utf8": "Perché alla fine è una celebrazione dei successi di Einstein. Non importa quanto"
+    } ]
+  }, {
+    "tStartMs": 310320,
+    "dDurationMs": 6560,
+    "segs": [ {
+      "utf8": "ci si sforzi di migliorarlo, si finisce sempre per fare la stessa cosa. Se guardate questo"
+    } ]
+  }, {
+    "tStartMs": 316880,
+    "dDurationMs": 6560,
+    "segs": [ {
+      "utf8": "video a metà velocità, ci vorrà il doppio del tempo. Ma sarà sempre lo stesso fottuto video."
+    } ]
+  }, {
+    "tStartMs": 323440,
+    "dDurationMs": 6160,
+    "segs": [ {
+      "utf8": "Siete tra coloro che aggiungono spesso equazioni matematiche a documenti Word, presentazioni,"
+    } ]
+  }, {
+    "tStartMs": 329600,
+    "dDurationMs": 6080,
+    "segs": [ {
+      "utf8": "video didattici o diagrammi tecnici? Lo immaginavo, e penso che potreste voler"
+    } ]
+  }, {
+    "tStartMs": 335680,
+    "dDurationMs": 6400,
+    "segs": [ {
+      "utf8": "dare un'occhiata allo sponsor di oggi, Radical Pie. Radical Pie è un editor di equazioni che produce"
+    } ]
+  }, {
+    "tStartMs": 342080,
+    "dDurationMs": 5760,
+    "segs": [ {
+      "utf8": "risultati professionali istantanei, rivaleggiando e spesso superando la qualità di output di LaTeX. Con"
+    } ]
+  }, {
+    "tStartMs": 347840,
+    "dDurationMs": 6000,
+    "segs": [ {
+      "utf8": "Radical Pie, aggiungere formule matematiche eleganti ai tuoi documenti è facilissimo. Puoi farlo direttamente dall'interfaccia"
+    } ]
+  }, {
+    "tStartMs": 353840,
+    "dDurationMs": 5680,
+    "segs": [ {
+      "utf8": "utente, dove troverai un'ampia varietà di simboli matematici e scientifici. E puoi"
+    } ]
+  }, {
+    "tStartMs": 359520,
+    "dDurationMs": 5760,
+    "segs": [ {
+      "utf8": "usare qualsiasi font desideri. Non perderai più tempo a cercare i"
+    } ]
+  }, {
+    "tStartMs": 365280,
+    "dDurationMs": 6480,
+    "segs": [ {
+      "utf8": "comandi LaTeX giusti o a scovare pacchetti sconosciuti. Puoi regolare tutti i dettagli, come la spaziatura,"
+    } ]
+  }, {
+    "tStartMs": 371760,
+    "dDurationMs": 6960,
+    "segs": [ {
+      "utf8": "lo spessore delle linee, le frecce, le forme e persino l'inclinazione di un integrale. Radical Pie offre anche"
+    } ]
+  }, {
+    "tStartMs": 378720,
+    "dDurationMs": 7520,
+    "segs": [ {
+      "utf8": "strumenti che ti permettono di disegnare linee e forme direttamente all'interno delle tue equazioni. Visita radicalpie.com per"
+    } ]
+  }, {
+    "tStartMs": 386240,
+    "dDurationMs": 8320,
+    "segs": [ {
+      "utf8": "scaricare una versione di prova gratuita. Usa il mio codice promozionale SABINE per ottenere uno sconto del 15% sulla tua copia personale, valido per sempre."
+    } ]
+  }, {
+    "tStartMs": 394560,
+    "dDurationMs": 5840,
+    "segs": [ {
+      "utf8": "A differenza della maggior parte dei software moderni, Radical Pie è venduto con una licenza tradizionale e non"
+    } ]
+  }, {
+    "tStartMs": 400400,
+    "dDurationMs": 7520,
+    "segs": [ {
+      "utf8": "richiede il pagamento di un abbonamento per continuare a utilizzarlo. Grazie per aver guardato. A domani."
+    } ]
+  } ]
+}
