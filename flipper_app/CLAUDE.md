@@ -1,6 +1,6 @@
 # CLAUDE.md — flipper_app
 
-This file provides guidance to Claude Code when working inside this subproject (`flipper_app/`). The parent project CLAUDE.md is in `../CLAUDE.md`; this file covers only what's specific to the Flipper FAP.
+This file provides guidance to Claude Code when working inside this subproject (`flipper_app/`). The parent project instructions are in `../AGENTS.md`; this file covers only what's specific to the Flipper FAP.
 
 ## What this is
 
@@ -128,7 +128,7 @@ No font with libfreetype-style metrics — keep strings short to avoid clipping.
 
 ## References
 
-- Parent project: [../CLAUDE.md](../CLAUDE.md).
+- Parent project: [../AGENTS.md](../AGENTS.md).
 - Design spec (protocol contract): [../docs/superpowers/specs/2026-05-10-flipper-remote-design.md](../docs/superpowers/specs/2026-05-10-flipper-remote-design.md).
 - Implementation plan: [../docs/superpowers/plans/2026-05-10-flipper-fap.md](../docs/superpowers/plans/2026-05-10-flipper-fap.md).
 - Bridge counterpart (lives in sibling repo): `../../homelab/services/crt-flipper-bridge/` + its own CLAUDE.md.
