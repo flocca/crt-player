@@ -108,6 +108,7 @@ async def main_async() -> None:
     cleanup_temp_files(library)
     chromecast = ChromecastManager()
     pipeline = PipelineWorker(library)
+    await pipeline.requeue_incompatible_cache()
 
     yt_client = None
     if config.YT_PLAYLIST_ID:

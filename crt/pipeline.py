@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import os
 import time
 import uuid
+from pathlib import Path
 from typing import Callable
 
 import yt_dlp
@@ -13,6 +15,7 @@ from crt import config, subtitles
 from crt.library_store import QueueItem, LibraryStore
 
 log = logging.getLogger(__name__)
+HDR_TRANSFERS = {"arib-std-b67", "smpte2084"}
 
 
 def _tracks_of(info: dict) -> list[dict]:
@@ -151,6 +154,52 @@ async def _get_duration(path: str) -> float:
         return 0.0
 
 
+async def _probe_video(path: str) -> dict:
+    proc = await asyncio.create_subprocess_exec(
+        "ffprobe", "-v", "error", "-select_streams", "v:0",
+        "-show_entries", "stream=codec_name,pix_fmt,color_transfer",
+        "-of", "json", path,
+        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
+    )
+    stdout, _ = await proc.communicate()
+    if proc.returncode != 0:
+        return {}
+    streams = json.loads(stdout).get("streams", [])
+    return streams[0] if streams else {}
+
+
+async def _cached_video_incompatible(path: str) -> bool:
+    stream = await _probe_video(path)
+    return bool(stream) and (
+        stream.get("codec_name") != "h264"
+        or stream.get("pix_fmt") not in {"yuv420p", "yuvj420p"}
+        or stream.get("color_transfer") in HDR_TRANSFERS
+    )
+
+
+async def _hdr_to_sdr_filter() -> str:
+    proc = await asyncio.create_subprocess_exec(
+        "ffmpeg", "-hide_banner", "-h", "filter=scale",
+        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
+    )
+    stdout, _ = await proc.communicate()
+    if b"out_transfer" in stdout and b"out_primaries" in stdout:
+        return "scale=out_primaries=bt709:out_transfer=bt709:out_color_matrix=bt709:out_range=tv"
+
+    proc = await asyncio.create_subprocess_exec(
+        "ffmpeg", "-hide_banner", "-filters",
+        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
+    )
+    stdout, _ = await proc.communicate()
+    filters = stdout.split()
+    if b"zscale" not in filters or b"tonemap" not in filters:
+        raise RuntimeError("Per convertire i video HDR serve FFmpeg con tone mapping in scale o con zscale e tonemap")
+    return (
+        "zscale=transfer=linear:npl=100,format=gbrpf32le,tonemap=mobius,"
+        "zscale=primaries=bt709:transfer=bt709:matrix=bt709:range=limited"
+    )
+
+
 async def make_preview(encoded_path: str) -> str | None:
     """Remux the encoded file without audio, for muted previews.
 
@@ -234,19 +283,32 @@ async def encode_video(
     crop_filter = await _detect_crop(input_path)
     if crop_filter:
         log.info("Detected source black bars, applying: %s", crop_filter)
+    video_filter = _build_video_filter(crop_filter)
+    stream = await _probe_video(input_path)
+    if not stream:
+        raise RuntimeError(f"Impossibile leggere la traccia video di {input_path}")
+    if stream.get("color_transfer") in HDR_TRANSFERS:
+        video_filter += "," + await _hdr_to_sdr_filter()
+        log.info("Conversione HDR in SDR BT.709: %s", input_path)
+    if worker and worker._prepare_cancel.is_set():
+        return output_path
+
     cmd = [
         "ffmpeg", "-y", "-i", input_path,
-        "-vf", _build_video_filter(crop_filter),
+        "-vf", video_filter,
+        "-c:v", "libx264", "-pix_fmt", "yuv420p",
         "-r", "25",
         "-progress", "pipe:1",
-        "-loglevel", "quiet",
+        "-loglevel", "error",
         output_path,
     ]
     proc = await asyncio.create_subprocess_exec(
-        *cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL
+        *cmd, stdout=asyncio.subprocess.PIPE
     )
     if worker:
         worker._current_proc = proc
+        if worker._prepare_cancel.is_set() and proc.returncode is None:
+            proc.terminate()
     while True:
         line = await proc.stdout.readline()
         if not line:
@@ -263,7 +325,8 @@ async def encode_video(
     await proc.wait()
     if worker:
         worker._current_proc = None
-    if proc.returncode not in (0, -15):  # 0=success, -15=SIGTERM (cancelled)
+    cancelled = worker is not None and worker._prepare_cancel.is_set()
+    if proc.returncode != 0 and not cancelled:
         raise RuntimeError(f"ffmpeg failed with exit code {proc.returncode}")
     if proc.returncode == 0:
         on_progress(100.0)
@@ -345,6 +408,15 @@ class PipelineWorker:
             if item.cache_file_present() and not item.preview_present():
                 await self._ensure_preview(item)
 
+    async def requeue_incompatible_cache(self) -> None:
+        """Check restored MP4s before the player starts serving them."""
+        for item in self.queue.items:
+            if item.cache_file_present() and await _cached_video_incompatible(
+                os.path.join(config.TEMP_DIR, item.filename)
+            ):
+                log.info("Ricodifica del video in cache con formato incompatibile: %s", item.filename)
+                item.requeue()
+
     async def _probe_duration(self, item: QueueItem) -> None:
         """Read the duration from the encoded file, the one the TV plays.
 
@@ -409,7 +481,12 @@ class PipelineWorker:
 
             # Check for cached encoded file
             cached_encoded = os.path.join(config.TEMP_DIR, config.cached_encoded_filename(video_id))
-            if video_id and os.path.isfile(cached_encoded):
+            if (
+                video_id and os.path.isfile(cached_encoded)
+                and not await _cached_video_incompatible(cached_encoded)
+            ):
+                if self._prepare_cancel.is_set():
+                    return
                 log.info("Using cached encoded file: %s", cached_encoded)
                 item.filename = os.path.basename(cached_encoded)
                 item.status = "ready"
@@ -470,19 +547,19 @@ class PipelineWorker:
                 item.progress = pct
                 self.notify()
 
-            await encode_video(downloaded_path, encoded_path, duration, enc_progress, worker=self)
+            pending_path = Path(encoded_path).with_suffix(f".{uuid.uuid4().hex[:12]}.part.mp4")
+            try:
+                await encode_video(downloaded_path, str(pending_path), duration, enc_progress, worker=self)
+                if self._prepare_cancel.is_set():
+                    item.requeue()
+                    self.notify()
+                    return
 
-            if self._prepare_cancel.is_set():
-                # A terminated ffmpeg leaves a truncated file under the canonical
-                # name, which the cache check above would take as ready (issue #17).
-                try:
-                    os.unlink(encoded_path)
-                except OSError:
-                    pass
-                item.status = "queued"
-                item.progress = 0.0
-                self.notify()
-                return
+                preview = config.preview_filename(os.path.basename(encoded_path))
+                Path(config.TEMP_DIR, preview).unlink(missing_ok=True)
+                os.replace(pending_path, encoded_path)
+            finally:
+                pending_path.unlink(missing_ok=True)
 
             item.filename = os.path.basename(encoded_path)
             item.status = "ready"

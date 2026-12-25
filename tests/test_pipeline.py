@@ -88,7 +88,8 @@ async def test_download_video():
 
 
 @pytest.mark.asyncio
-async def test_encode_video(tmp_path):
+@pytest.mark.parametrize("transfer", ["bt709", "arib-std-b67", "smpte2084"])
+async def test_encode_video(tmp_path, transfer):
     # Create a minimal input file
     input_file = str(tmp_path / "input.mp4")
     output_file = str(tmp_path / "output.mp4")
@@ -119,11 +120,24 @@ async def test_encode_video(tmp_path):
     mock_process.stdout.readline = mock_readline
     mock_process.wait = AsyncMock(return_value=0)
 
+    hdr_filter = "scale=out_transfer=bt709"
     with patch("crt.pipeline._detect_crop", return_value=None), \
-         patch("crt.pipeline.asyncio.create_subprocess_exec", return_value=mock_process):
+         patch("crt.pipeline._probe_video", return_value={"color_transfer": transfer}), \
+         patch("crt.pipeline._hdr_to_sdr_filter", return_value=hdr_filter) as tone_map, \
+         patch("crt.pipeline.asyncio.create_subprocess_exec", return_value=mock_process) as run:
         result = await encode_video(input_file, output_file, 10.0, on_progress)
 
     assert result == output_file
+    cmd = run.call_args.args
+    assert cmd[cmd.index("-c:v") + 1] == "libx264"
+    assert cmd[cmd.index("-pix_fmt") + 1] == "yuv420p"
+    video_filter = cmd[cmd.index("-vf") + 1]
+    if transfer == "bt709":
+        tone_map.assert_not_awaited()
+        assert hdr_filter not in video_filter
+    else:
+        tone_map.assert_awaited_once()
+        assert video_filter.endswith("," + hdr_filter)
 
 
 def _reset_margins(top=0, bottom=0, left=0, right=0):
@@ -440,6 +454,58 @@ async def test_prepare_one_cache_hit_makes_missing_preview(monkeypatch, tmp_path
 
     assert item.status == "ready"
     preview.assert_awaited_once_with(str(encoded))
+
+
+@pytest.mark.asyncio
+async def test_incompatible_cache_is_recoded_from_the_existing_download(monkeypatch, tmp_path):
+    from crt import pipeline as pl
+    worker, item, _ = _worker_with_slow_encode(monkeypatch, tmp_path)
+    filename = cached_encoded_filename("A")
+    encoded = tmp_path / filename
+    encoded.write_text("HDR")
+    preview = tmp_path / config_module.preview_filename(filename)
+    preview.write_text("anteprima HDR")
+    source = tmp_path / "A.mp4"
+    source.write_text("sorgente")
+    item.filename = filename
+    item.downloaded_path = str(source)
+    item.status = "ready"
+    item.playback_position = 18.5
+
+    compatible = QueueItem(url="https://www.youtube.com/watch?v=B", video_id="B", status="ready")
+    compatible.filename = cached_encoded_filename("B")
+    (tmp_path / compatible.filename).write_text("SDR")
+    worker.queue.items.append(compatible)
+
+    async def probe(path):
+        pix_fmt = "yuv420p10le" if path == str(encoded) else "yuv420p"
+        return {"codec_name": "h264", "pix_fmt": pix_fmt}
+
+    async def reencode(input_path, output_path, duration, on_progress, worker=None):
+        assert input_path == str(source)
+        assert encoded.read_text() == "HDR"
+        with open(output_path, "w") as output:
+            output.write("SDR")
+
+    async def remux(path):
+        assert path == str(encoded)
+        assert not preview.exists()
+        preview.write_text("anteprima SDR")
+
+    monkeypatch.setattr(pl, "_probe_video", probe)
+    monkeypatch.setattr(pl, "encode_video", reencode)
+    monkeypatch.setattr(pl, "make_preview", remux)
+    monkeypatch.setattr(pl, "_get_duration", AsyncMock(return_value=300.0))
+
+    await worker.requeue_incompatible_cache()
+    assert item.status == "queued" and item.filename is None
+    assert compatible.status == "ready"
+
+    await worker._prepare_one(item)
+    assert item.status == "ready" and item.filename == filename
+    assert item.playback_position == 18.5
+    assert encoded.read_text() == "SDR"
+    assert preview.read_text() == "anteprima SDR"
 
 
 @pytest.mark.asyncio
