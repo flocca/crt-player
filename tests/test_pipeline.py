@@ -140,6 +140,28 @@ async def test_encode_video(tmp_path, transfer):
         assert video_filter.endswith("," + hdr_filter)
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("cap", [2, 0])
+async def test_encode_video_caps_ffmpeg_threads(tmp_path, monkeypatch, cap):
+    """Without a cap ffmpeg takes every core of the machine; 0 removes it."""
+    monkeypatch.setattr(config_module, "ENCODE_THREADS", cap)
+    proc = AsyncMock(returncode=0)
+    proc.stdout.readline = AsyncMock(return_value=b"")
+    with patch("crt.pipeline._detect_crop", return_value=None), \
+         patch("crt.pipeline._probe_video", return_value={"color_transfer": "bt709"}), \
+         patch("crt.pipeline.asyncio.create_subprocess_exec", return_value=proc) as run:
+        await encode_video("in.mp4", str(tmp_path / "out.mp4"), 10.0, lambda pct: None)
+
+    cmd = list(run.call_args.args)
+    source = cmd.index("-i")
+    if cap:
+        assert cmd[cmd.index("-filter_threads") + 1] == "2"
+        assert cmd[cmd.index("-threads") + 1] == "2" and cmd.index("-threads") < source
+        assert cmd[cmd.index("-threads", source) + 1] == "2"
+    else:
+        assert "-threads" not in cmd and "-filter_threads" not in cmd
+
+
 def _reset_margins(top=0, bottom=0, left=0, right=0):
     config_module.MARGIN_TOP = top
     config_module.MARGIN_BOTTOM = bottom

@@ -31,6 +31,7 @@ The daemon listens on port **8765** (host network mode, so it can discover Chrom
 | `CRT_CHROMECAST_NAME` | `Living Room TV` | Chromecast friendly name |
 | `CRT_SCALE_MODE` | `crop` | `crop` or `pad` |
 | `CRT_AUTO_CROP` | `1` | Auto-detect and remove baked-in letterbox bars |
+| `CRT_ENCODE_THREADS` | `2` | Threads ffmpeg may use in each encode stage (`0` = no cap) |
 | `CRT_SYNC_INTERVAL_S` | `300` | Seconds between YouTube playlist polls |
 | `CRT_LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR` |
 | `CRT_MARGIN_TOP` | `0` | CRT overscan compensation (pixels) |

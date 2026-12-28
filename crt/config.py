@@ -9,6 +9,9 @@ TEMP_DIR = os.environ.get("CRT_TEMP_DIR", "/tmp/crt_cast")
 FILE_TTL_HOURS = int(os.environ.get("CRT_FILE_TTL_HOURS", "24"))
 SCALE_MODE = os.environ.get("CRT_SCALE_MODE", "crop")  # "crop" or "pad"
 AUTO_CROP = os.environ.get("CRT_AUTO_CROP", "1") != "0"
+# Tetto ai thread di ffmpeg nella codifica (decodifica, filtri, x264): senza,
+# prende tutti i core della macchina. 0 = nessun tetto.
+ENCODE_THREADS = max(0, int(os.environ.get("CRT_ENCODE_THREADS", "2")))
 SERVER_PORT = int(os.environ.get("CRT_SERVER_PORT", "8765"))
 STATE_FILE = os.environ.get(
     "CRT_STATE_FILE",

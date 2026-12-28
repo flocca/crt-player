@@ -293,10 +293,13 @@ async def encode_video(
     if worker and worker._prepare_cancel.is_set():
         return output_path
 
+    # -threads vale per il file che segue: prima di -i la decodifica, dopo x264.
+    threads = ["-threads", str(config.ENCODE_THREADS)] if config.ENCODE_THREADS else []
+    filter_threads = ["-filter_threads", str(config.ENCODE_THREADS)] if threads else []
     cmd = [
-        "ffmpeg", "-y", "-i", input_path,
+        "ffmpeg", "-y", *filter_threads, *threads, "-i", input_path,
         "-vf", video_filter,
-        "-c:v", "libx264", "-pix_fmt", "yuv420p",
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", *threads,
         "-r", "25",
         "-progress", "pipe:1",
         "-loglevel", "error",
