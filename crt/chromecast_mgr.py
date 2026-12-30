@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from threading import Lock
 from typing import Callable
 
 import pychromecast
@@ -24,6 +25,8 @@ class ChromecastManager:
     def __init__(self) -> None:
         self.cast: pychromecast.Chromecast | None = None
         self.browser: pychromecast.CastBrowser | None = None
+        self._browser_lock = Lock()
+        self._shutdown = False
         self.connected: bool = False
         self.device_name: str = ""
         self.volume: float = 1.0
@@ -34,49 +37,92 @@ class ChromecastManager:
     def set_connection_callback(self, callback: Callable) -> None:
         self._on_connection_change = callback
 
-    async def discover(self) -> bool:
-        return await asyncio.to_thread(self._discover_sync)
+    @staticmethod
+    def _stop_browser(browser: pychromecast.CastBrowser, context: str) -> bool:
+        try:
+            browser.stop_discovery()
+            return True
+        except Exception:
+            log.exception("Chromecast stop_discovery failed (%s)", context)
 
-    def _discover_sync(self) -> bool:
-        if self.browser:
-            self.browser.stop_discovery()
+        # PyChromecast 14 cancels the listener first. Never cancel it twice.
+        # Finish the independent cleanup steps even if Zeroconf.close fails.
+        try:
+            browser.zc.close()
+        except Exception:
+            log.exception("Chromecast Zeroconf.close failed (%s)", context)
+        try:
+            browser.host_browser.stop.set()
+            browser.host_browser.join()
+        except Exception:
+            log.exception("Chromecast host browser stop/join failed (%s)", context)
+        return False
+
+    async def discover(self, attempt: int = 1) -> bool:
+        found = await asyncio.to_thread(self._discover_sync, attempt)
+        # asyncio.Event must wake existing waiters on their own loop.
+        if found:
+            self._connected_event.set()
+        else:
+            self._connected_event.clear()
+        self._notify_connection()
+        return found
+
+    def _discover_sync(self, attempt: int = 1) -> bool:
+        with self._browser_lock:
+            previous, self.browser = self.browser, None
+        if previous is not None and not self._stop_browser(previous, f"attempt {attempt}"):
+            self.connected = False
+            return False
+        if self._shutdown:
+            return False
         chromecasts, browser = pychromecast.get_listed_chromecasts(
             friendly_names=[config.CHROMECAST_NAME]
         )
-        self.browser = browser
+        # Cancelling to_thread doesn't stop an in-flight scan. Either shutdown
+        # takes this browser or the worker itself closes a late result.
+        with self._browser_lock:
+            closing = self._shutdown
+            if not closing:
+                self.browser = browser
+        if closing:
+            self._stop_browser(browser, "shutdown")
+            return False
         if not chromecasts:
             self.connected = False
-            self._notify_connection()
+            log.warning(
+                "Chromecast '%s' not found; retrying in 10s",
+                config.CHROMECAST_NAME,
+            )
             return False
-        self.cast = chromecasts[0]
-        self.cast.wait()
-        self._dashcast = DashCastController()
-        self.cast.register_handler(self._dashcast)
-        self.device_name = self.cast.name
-        self.connected = True
-        self._connected_event.set()
+        cast = chromecasts[0]
+        cast.wait()
+        dashcast = DashCastController()
+        cast.register_handler(dashcast)
+        with self._browser_lock:
+            if self._shutdown:
+                return False
+            self.cast = cast
+            self._dashcast = dashcast
+            self.device_name = cast.name
+            self.connected = True
         log.info(
             "Connected to Chromecast '%s' at %s (model=%s)",
             self.device_name, getattr(self.cast, "uri", "?"), self.cast.model_name,
         )
-        self._notify_connection()
         return True
 
     async def discover_loop(self) -> None:
         attempt = 1
-        while not self.connected:
+        while not self.connected and not self._shutdown:
             log.info(
                 "Searching for Chromecast '%s' (attempt %d)...",
                 config.CHROMECAST_NAME, attempt,
             )
-            found = await self.discover()
-            if not found:
-                log.warning(
-                    "Chromecast '%s' not found; retrying in 10s",
-                    config.CHROMECAST_NAME,
-                )
-                await asyncio.sleep(10)
-                attempt += 1
+            if await self.discover(attempt) or self._shutdown:
+                return
+            await asyncio.sleep(10)
+            attempt += 1
 
     def _notify_connection(self) -> None:
         if self._on_connection_change:
@@ -120,5 +166,8 @@ class ChromecastManager:
         self.volume = new_vol
 
     def shutdown(self) -> None:
-        if self.browser:
-            self.browser.stop_discovery()
+        with self._browser_lock:
+            self._shutdown = True
+            browser, self.browser = self.browser, None
+        if browser is not None:
+            self._stop_browser(browser, "shutdown")
