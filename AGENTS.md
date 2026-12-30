@@ -8,7 +8,7 @@ This file provides guidance to coding agents when working with code in this repo
 # Run
 ./run.sh                                          # starts the daemon (sources .env automatically; runs `python -m crt.daemon`)
 crt-tui                                           # console script: Textual TUI client; talks HTTP to the daemon
-CRT_DAEMON_URL=http://chet.<tailnet>.ts.net:8765 crt-tui    # target the production daemon over Tailscale
+CRT_DAEMON_URL=http://harry.<tailnet>.ts.net:8765 crt-tui   # target the production daemon over Tailscale
 
 # Tests
 source .venv/bin/activate
@@ -67,7 +67,9 @@ Client/server. A headless **daemon** (`crt/daemon.py`, started by `./run.sh` or 
 
 **Queue helpers:** `can_move(item_id, direction)` returns bool for UI disabled state. `first_queued_after_cursor()` is used by the prefetch loop to skip items before the cursor.
 
-## Production deployment (Chet + Lodge)
+## Production deployment (harry + Lodge)
+
+**Live since 2026-12-30:** the daemon runs on `harry` (Mac mini) as the system LaunchDaemon `dev.flocca.crt-player`, from this checkout and its `.venv`; `.env`, `state.json` and `~/Library/Caches/crt-player` are the production ones. Code changes reach production only after a restart: `kill -TERM $(pgrep -f 'crt.daemon')`, launchd starts it again within 30 s. Don't run `./run.sh` beside it (same port, same state). Ops notes, permissions and callers: top of [`../homelab/services/crt-player/CLAUDE.md`](../homelab/services/crt-player/CLAUDE.md). The rest of this section describes the Docker install on Chet (2026-05-22 to 2026-12-08), which is no longer the one in use.
 
 Split-host since 2026-05-22: the daemon runs in Docker (`lodge-crt-player`) on **Chet** (Linux Mint); the Flipper bridge (`lodge-crt-flipper-bridge`) stays on **Lodge** (Raspberry Pi 5, whose BT adapter sees the FAP) and POSTs to the daemon over the tailnet. Both are deployed from the sibling `homelab` repo, the source of truth for ops: [`../homelab/services/crt-player/CLAUDE.md`](../homelab/services/crt-player/CLAUDE.md) (config, backup, ops gotchas) and [`../homelab/services/crt-flipper-bridge/CLAUDE.md`](../homelab/services/crt-flipper-bridge/CLAUDE.md). Integration spec: `../homelab/docs/superpowers/specs/2026-05-11-crt-services-integration-design.md`.
 
